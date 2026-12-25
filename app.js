@@ -356,16 +356,17 @@ ${itemsHTML}
       err.style.display = 'none';
       const total = cart.reduce((s, it) => s + (BY_HANDLE.get(it.handle)?.pixUSD || 0) * it.qty, 0);
       const lines = [
-        'Olá, quero fazer um pedido na Farmácia GO:',
-        '',
         'Nome: ' + v['ck-first'] + ' ' + v['ck-last'],
         'WhatsApp: ' + v['ck-phone'],
         '',
-        ...cart.map(it => `Produto: ${it.qty}x ${BY_HANDLE.get(it.handle)?.name || it.handle}`),
+        '↓↓↓↓↓↓PRODUTOS↓↓↓↓↓↓↓',
+        ...cart.map(it => `${it.qty}x ${BY_HANDLE.get(it.handle)?.name || it.handle}`),
+        '',
         'Total estimado: ' + brl(total),
+        '',
         'Pagamento: Na entrega',
         '',
-        '📍 *Para enviarmos seu pedido, pode mandar sua localização atual aqui abaixo?*'
+        'Para enviarmos seu pedido, pode mandar sua localização atual aqui abaixo?'
       ];
       // 1) esvazia o carrinho e apaga dados do checkout
       cart = [];
