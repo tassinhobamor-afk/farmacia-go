@@ -102,3 +102,23 @@ body{background:var(--bg-primary);color:var(--text-primary);font-family:'Plus Ja
 
 /* mobile: cabecalho rola junto com a pagina (nao fica fixo ocupando ~250px da tela) */
 @media (max-width: 767px){ header.sticky{position:static !important} }
+
+/* --- Forma de pagamento + simulador de cartão (checkout) --- */
+.ck-pay{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+@media(min-width:640px){.ck-pay{grid-template-columns:repeat(4,1fr)}}
+.ck-pay-opt{border:1px solid var(--border);background:var(--bg-elevated);border-radius:.9rem;padding:.65rem .5rem;font-size:.8rem;font-weight:700;color:var(--text-primary);cursor:pointer;transition:all .15s;text-align:center}
+.ck-pay-opt:hover{border-color:#00B168}
+.ck-pay-opt.is-active{background:#00B168;border-color:#00B168;color:#1A1608}
+.ck-comb{margin-top:.9rem;padding:.85rem;border:1px dashed var(--border);border-radius:.9rem}
+.ck-comb-hint{margin-top:.6rem;font-size:.74rem;line-height:1.45;color:var(--text-secondary)}
+.ck-comb-hint b{color:#006B3D}
+.ck-sim{margin-top:1rem;padding:.9rem;border:1px solid var(--border);border-radius:1rem;background:var(--bg-elevated)}
+.ck-sim-title{font-size:.8rem;font-weight:800;color:var(--text-primary);margin-bottom:.6rem}
+.ck-sim-row{display:flex;gap:.5rem;align-items:center;margin-bottom:.7rem;flex-wrap:wrap}
+.ck-sim-row .ck-input{max-width:160px}
+.ck-sim-btn{border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);font-size:.72rem;font-weight:700;border-radius:.7rem;padding:.55rem .7rem;cursor:pointer;white-space:nowrap}
+.ck-sim-table{display:grid;grid-template-columns:.7fr 1.15fr 1.35fr;gap:.2rem .6rem;font-size:.74rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.ck-sim-table .h{font-family:inherit;font-weight:800;color:var(--text-muted);font-size:.64rem;text-transform:uppercase;letter-spacing:.05em}
+.ck-sim-table .tot{color:#006B3D;font-weight:700}
+.ck-sim-table div{padding:.22rem 0;border-bottom:1px solid var(--border)}
+.ck-sim-obs{margin-top:.5rem;font-size:.68rem;color:var(--text-secondary);line-height:1.4}

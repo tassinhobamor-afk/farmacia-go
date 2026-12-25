@@ -306,6 +306,8 @@ ${items.length ? '' : `<div class="text-center py-16 space-y-3"><div class="w-16
   function checkoutPage() {
     const field = (id, label, placeholder, opts = {}) => `<div class="ck-field ${opts.full ? 'full' : ''}"><label for="${id}">${label}${opts.required ? ' <span>*</span>' : ''}</label><input id="${id}" class="ck-input" type="${opts.type || 'text'}" placeholder="${esc(placeholder)}" ${opts.required ? 'required' : ''}/>${opts.hint ? `<span class="ck-hint">${opts.hint}</span>` : ''}</div>`;
     const total = cart.reduce((s, it) => s + (BY_HANDLE.get(it.handle)?.pixUSD || 0) * it.qty, 0);
+    const totalBRL = total * FX;
+    const totalTxt = totalBRL.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const itemsHTML = cart.length ? cart.map(it => {
       const p = BY_HANDLE.get(it.handle);
       if (!p) return '';
@@ -315,7 +317,7 @@ ${items.length ? '' : `<div class="text-center py-16 space-y-3"><div class="w-16
     return `<div class="ck-wrap">
 <a href="#/" class="ck-back">← Voltar ao início</a>
 <h1 class="ck-title">Finalizar pedido</h1>
-<p class="ck-sub">Preencha seus dados pessoais para finalizar o pedido.</p>
+<p class="ck-sub">Preencha seus dados pessoais, escolha a forma de pagamento e finalize o pedido.</p>
 <div class="ck-banner">${ICON.check}<div><strong>Pagamento após a entrega.</strong> Você não paga agora: o pagamento é feito somente quando receber o produto. Após preencher os dados, clique no botão do WhatsApp, envie o pedido e depois compartilhe sua <strong>localização em tempo real</strong> para a nossa equipe.</div></div>
 <div id="ck-error" class="ck-error"></div>
 <div class="ck-grid">
@@ -324,16 +326,40 @@ ${items.length ? '' : `<div class="text-center py-16 space-y-3"><div class="w-16
 <div class="ck-card">
 <div class="ck-step"><span class="ck-num">1</span><h2>Dados pessoais</h2></div>
 <div class="ck-fields two">
-${field('ck-first', 'Nome', 'Seu nome', { required: true })}
-${field('ck-last', 'Sobrenome', 'Seu sobrenome', { required: true })}
-${field('ck-phone', 'WhatsApp / Telefone', 'Ex: +55 81 99999-9999', { required: true, type: 'tel' })}
+${field('ck-name', 'Nome completo', 'Seu nome e sobrenome', { required: true, full: true })}
+${field('ck-phone', 'WhatsApp / Telefone', 'Ex: +55 71 99999-9999', { required: true, type: 'tel' })}
 </div></div>
+<div class="ck-card">
+<div class="ck-step"><span class="ck-num">2</span><h2>Forma de pagamento</h2></div>
+<div class="ck-pay" id="ck-pay">
+<button type="button" class="ck-pay-opt" data-pay="pix">PIX</button>
+<button type="button" class="ck-pay-opt" data-pay="cartao">Cartão de crédito</button>
+<button type="button" class="ck-pay-opt" data-pay="dinheiro">Dinheiro</button>
+<button type="button" class="ck-pay-opt" data-pay="combinado">Combinar pagamento</button>
+</div>
+<div class="ck-comb hidden" id="ck-comb">
+<div class="ck-fields two">
+<div class="ck-field"><label for="ck-comb-pix">PIX (R$)</label><input id="ck-comb-pix" class="ck-input" inputmode="decimal" placeholder="0,00"/></div>
+<div class="ck-field"><label for="ck-comb-din">Dinheiro (R$)</label><input id="ck-comb-din" class="ck-input" inputmode="decimal" placeholder="0,00"/></div>
+<div class="ck-field"><label for="ck-comb-car">Cartão de crédito (R$)</label><input id="ck-comb-car" class="ck-input" inputmode="decimal" placeholder="0,00"/></div>
+</div>
+<p class="ck-comb-hint" id="ck-comb-hint"></p>
+</div>
+<div class="ck-sim" id="ck-sim">
+<p class="ck-sim-title">💳 Simulador de cartão de crédito</p>
+<div class="ck-sim-row">
+<input id="ck-sim-val" class="ck-input" inputmode="decimal" aria-label="Valor para simular" value="${totalTxt}"/>
+<button type="button" class="ck-sim-btn" id="ck-sim-reset">Usar total do pedido</button>
+</div>
+<div class="ck-sim-table" id="ck-sim-table"></div>
+<p class="ck-sim-obs" id="ck-sim-obs">Simulação automática do valor total do pedido. Pode digitar outro valor (parcial) para simular também.</p>
+</div>
+</div>
 </form></div>
 <div class="ck-summary">
-<div class="ck-step"><span class="ck-num">2</span><h2>Resumo do pedido</h2></div>
+<div class="ck-step"><span class="ck-num">3</span><h2>Resumo do pedido</h2></div>
 ${itemsHTML}
 <div class="ck-total"><span>Total estimado</span><strong>${esc(brl(total))}</strong></div>
-
 <div class="ck-pay-after">${ICON.check}<span>Pagamento somente após a entrega</span></div>
 <div class="ck-actions">
 <button type="button" id="ck-send" class="ck-btn ck-btn-primary">${ICON.phone}<span>Enviar pedido pelo WhatsApp</span></button>
@@ -342,29 +368,107 @@ ${itemsHTML}
 </div></div></div>`;
   }
 
+  // TAXAS DO CARTÃO (por número de parcelas) — ajuste aqui se mudar a maquininha
+  const CARD_FEE = { 1: 0.0349, 2: 0.0449, 3: 0.0549, 4: 0.0649, 5: 0.0749, 6: 0.0849, 7: 0.0949, 8: 0.1049, 9: 0.1149, 10: 0.1249, 11: 0.1349, 12: 0.1449 };
+  const parseBRLNum = (s) => {
+    let t = String(s || '').replace(/[^\d.,-]/g, '').trim();
+    if (!t) return 0;
+    if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+    const n = parseFloat(t);
+    return isNaN(n) || n < 0 ? 0 : n;
+  };
+  const fmtBRL = (n) => 'R$\u00a0' + Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
   function bindCheckout() {
     const form = $('#checkout-form');
     if (!form) return;
-    const ids = ['ck-first','ck-last','ck-phone'];
+    const ids = ['ck-name', 'ck-phone'];
+    const payState = { method: '' };
     const values = () => Object.fromEntries(ids.map(id => [id, ($('#' + id)?.value || '').trim()]));
+    const total = cart.reduce((s, it) => s + (BY_HANDLE.get(it.handle)?.pixUSD || 0) * it.qty, 0);
+    const totalBRL = Number((total * FX).toFixed(2));
+
+    // ---- forma de pagamento ----
+    const comboInputs = ['ck-comb-pix', 'ck-comb-din', 'ck-comb-car'];
+    const comboValues = () => comboInputs.map(id => parseBRLNum($('#' + id)?.value));
+    function updateCombHint() {
+      const hint = $('#ck-comb-hint'); if (!hint) return;
+      const [pix, din, car] = comboValues();
+      const soma = pix + din + car;
+      const falta = Math.round((totalBRL - soma) * 100) / 100;
+      let st = '';
+      if (soma > 0 && falta > 0.009) st = ` Faltam ${fmtBRL(falta)} para completar o total.`;
+      else if (soma > 0 && falta < -0.009) st = ` Passou ${fmtBRL(-falta)} do total.`;
+      else if (soma > 0) st = ' ✓ Soma confere com o total.';
+      hint.innerHTML = `OBS: se for pagar de mais de uma forma, preencha quanto em cada uma — a soma precisa bater com o total do pedido (${fmtBRL(totalBRL)}). Ex.: pedido de R$ 900,00 → R$ 300,00 no PIX + R$ 300,00 em dinheiro + R$ 300,00 no cartão.<b>${st}</b>`;
+    }
+    $$('.ck-pay-opt').forEach(btn => btn.addEventListener('click', () => {
+      payState.method = btn.dataset.pay || '';
+      $$('.ck-pay-opt').forEach(b => b.classList.toggle('is-active', b === btn));
+      $('#ck-comb')?.classList.toggle('hidden', payState.method !== 'combinado');
+      updateCombHint();
+      const err = $('#ck-error'); if (err) err.style.display = 'none';
+    }));
+    comboInputs.forEach(id => $('#' + id)?.addEventListener('input', updateCombHint));
+
+    // ---- simulador de cartão ----
+    const simVal = $('#ck-sim-val');
+    const simTable = $('#ck-sim-table');
+    function renderSim() {
+      const v = parseBRLNum(simVal?.value);
+      if (!simTable) return;
+      if (!v || v <= 0) { simTable.innerHTML = '<div style="grid-column:1/-1;color:var(--text-secondary)">Digite um valor para simular.</div>'; return; }
+      let html = '<div class="h">Parcelas</div><div class="h">Valor da parcela</div><div class="h">Total com taxa</div>';
+      for (let n = 1; n <= 12; n++) {
+        const fee = CARD_FEE[n] || 0;
+        const tot = v * (1 + fee);
+        const parc = tot / n;
+        html += `<div>${n}x</div><div>${fmtBRL(parc)}</div><div class="tot">${fmtBRL(tot)} (${(fee * 100).toFixed(2).replace('.', ',')}%)</div>`;
+      }
+      simTable.innerHTML = html;
+    }
+    simVal?.addEventListener('input', renderSim);
+    $('#ck-sim-reset')?.addEventListener('click', () => {
+      if (simVal) simVal.value = totalBRL.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      renderSim();
+    });
+    renderSim();
+    updateCombHint();
+
     function submit() {
       const v = values();
-      const missing = ids.filter(id => $('#' + id)?.required && !v[id]).map(id => $('#' + id)?.previousElementSibling?.textContent.replace('*','').trim());
+      const missing = ids.filter(id => $('#' + id)?.required && !v[id]).map(id => $('#' + id)?.previousElementSibling?.textContent.replace('*', '').trim());
       const err = $('#ck-error');
       if (cart.length === 0) { err.textContent = 'Seu carrinho está vazio. Adicione produtos antes de finalizar.'; err.style.display = 'block'; return; }
       if (missing.length) { err.textContent = 'Preencha os campos obrigatórios: ' + missing.join(', ') + '.'; err.style.display = 'block'; $('#' + ids.find(id => $('#' + id)?.required && !v[id]))?.focus(); return; }
+      if (!payState.method) { err.textContent = 'Escolha uma forma de pagamento.'; err.style.display = 'block'; return; }
+      let payLine = '';
+      if (payState.method === 'pix') payLine = 'PIX';
+      else if (payState.method === 'cartao') payLine = 'Cartão de crédito';
+      else if (payState.method === 'dinheiro') payLine = 'Dinheiro';
+      else {
+        const [pix, din, car] = comboValues();
+        const soma = pix + din + car;
+        if (soma <= 0) { err.textContent = 'Preencha os valores do pagamento combinado (PIX, dinheiro e/ou cartão).'; err.style.display = 'block'; return; }
+        if (Math.abs(soma - totalBRL) > 0.02) { err.textContent = 'A soma do pagamento combinado (' + fmtBRL(soma) + ') precisa ser igual ao total do pedido (' + fmtBRL(totalBRL) + ').'; err.style.display = 'block'; return; }
+        const parts = [];
+        if (pix > 0) parts.push(fmtBRL(pix) + ' no PIX');
+        if (din > 0) parts.push(fmtBRL(din) + ' em dinheiro');
+        if (car > 0) parts.push(fmtBRL(car) + ' no cartão de crédito');
+        payLine = 'Combinado — ' + parts.join(' + ');
+      }
       err.style.display = 'none';
-      const total = cart.reduce((s, it) => s + (BY_HANDLE.get(it.handle)?.pixUSD || 0) * it.qty, 0);
+      const totalNow = cart.reduce((s, it) => s + (BY_HANDLE.get(it.handle)?.pixUSD || 0) * it.qty, 0);
       const lines = [
-        'Nome: ' + v['ck-first'] + ' ' + v['ck-last'],
+        'Nome: ' + v['ck-name'],
         'WhatsApp: ' + v['ck-phone'],
         '',
         '↓↓↓↓↓↓PRODUTOS↓↓↓↓↓↓↓',
         ...cart.map(it => `${it.qty}x ${BY_HANDLE.get(it.handle)?.name || it.handle}`),
         '',
-        'Total estimado: ' + brl(total),
+        'Total estimado: ' + brl(totalNow),
         '',
-        'Pagamento: Na entrega',
+        'Forma de pagamento: ' + payLine,
         '',
         'Para enviarmos seu pedido, pode mandar sua localização atual aqui abaixo?'
       ];
