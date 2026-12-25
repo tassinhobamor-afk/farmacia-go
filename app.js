@@ -364,7 +364,7 @@ ${itemsHTML}
 <div class="ck-actions">
 <button type="button" id="ck-send" class="ck-btn ck-btn-primary">${ICON.phone}<span>Enviar pedido pelo WhatsApp</span></button>
 </div>
-<p class="ck-loc-note" id="ck-loc-note">Ao abrir o WhatsApp, toque em <strong>enviar</strong> a mensagem do pedido. Em seguida, toque no clipe 📎 → <strong>Localização</strong> → <strong>Compartilhar localização em tempo real</strong> para que a entrega chegue ao ponto exato.</p>
+<p class="ck-loc-note" id="ck-loc-note">Ao abrir o WhatsApp, toque em <strong>enviar</strong> a mensagem do pedido. Em seguida, toque no clipe 📎 → <strong>Localização</strong> → <strong>Compartilhar localização atual</strong> para que a entrega chegue ao ponto exato.</p>
 </div></div></div>`;
   }
 
@@ -469,7 +469,11 @@ ${itemsHTML}
         const parts = [];
         if (pix > 0) parts.push(fmtBRL(pix) + ' no PIX');
         if (din > 0) parts.push(fmtBRL(din) + ' em dinheiro');
-        if (car > 0) parts.push(fmtBRL(car) + ' no cartão de crédito');
+        if (car > 0) {
+          const selN = payState.parcelas || 0;
+          if (selN && selN > 1) { const fee = CARD_FEE[selN] || 0; const totCar = car * (1 + fee); parts.push(fmtBRL(car) + ' no cartão de crédito (' + selN + 'x de ' + fmtBRL(totCar / selN) + ')'); }
+          else parts.push(fmtBRL(car) + ' no cartão de crédito');
+        }
         payLine = 'Combinado — ' + parts.join(' + ');
       }
       err.style.display = 'none';
