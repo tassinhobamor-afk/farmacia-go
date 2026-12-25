@@ -125,3 +125,5 @@ body{background:var(--bg-primary);color:var(--text-primary);font-family:'Plus Ja
 
 .ck-sim-opt.sel{background:#D9F5E8 !important;box-shadow:inset 0 0 0 1.5px #00B168;font-weight:700;border-radius:.4rem}
 .ck-sim-opt:hover{background:var(--bg-card)}
+
+.ck-sim-opt{padding:.22rem .45rem !important;border-radius:.4rem}
