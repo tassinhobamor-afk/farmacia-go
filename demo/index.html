@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="googlebot" content="noindex, nofollow">
+<title>Farmácia GO — Demonstração do pedido (do site até a entrega)</title>
+<style>
+  :root {
+    --green: #00B168; --green-d: #008F52; --ink: #10241B; --muted: #5B6B74;
+    --bg: #EEF3F0; --card: #ffffff; --line: #DDE7E2;
+    --wa-bg: #E6E1DA; --wa-out: #D9FDD3; --wa-in: #ffffff; --wa-head: #F0F2F5;
+    --tg-head: #F6F8FA; --tg-bg: #D8E7EA; --tg-blue: #1E88E5;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Roboto, system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 15% -10%, #ffffff 0%, var(--bg) 60%);
+    color: var(--ink); min-height: 100vh;
+  }
+  /* ---------- topo ---------- */
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 14px 26px; background: #fff; border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .logo { font-weight: 900; letter-spacing: .6px; font-size: 22px; color: var(--ink); white-space: nowrap; }
+  .logo span { color: var(--green); }
+  .sub { font-size: 13px; color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tag-demo { display: inline-block; margin-left: 8px; background: #FFF4D6; color: #8A5B00; border: 1px solid #F1D489; font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; vertical-align: 1px; letter-spacing: .4px; }
+  .controls { display: flex; gap: 10px; flex-shrink: 0; }
+  .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); font-weight: 800; font-size: 13.5px; padding: 10px 16px; border-radius: 12px; cursor: pointer; transition: .15s; font-family: inherit; }
+  .btn:hover { border-color: #B9CDC4; }
+  .btn.primary { background: var(--green); border-color: var(--green); color: #0E2418; }
+  .btn.primary:hover { background: #00A25E; }
+  .btn:disabled { opacity: .5; cursor: default; }
+
+  /* ---------- passos ---------- */
+  .steps { display: flex; gap: 8px; padding: 12px 26px 4px; max-width: 1760px; margin: 0 auto; flex-wrap: wrap; }
+  .step { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px 6px 6px; font-size: 12.5px; font-weight: 700; color: var(--muted); transition: .25s; }
+  .step b { width: 22px; height: 22px; border-radius: 50%; background: #E9EFEC; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; font-size: 11.5px; }
+  .step.active { border-color: var(--green); color: var(--ink); box-shadow: 0 0 0 3px rgba(0,177,104,.15); }
+  .step.active b { background: var(--green); color: #0E2418; }
+  .step.done { color: var(--ink); border-color: #BFE6D3; background: #F3FBF7; }
+  .step.done b { background: var(--green); color: #fff; }
+
+  /* ---------- palco ---------- */
+  .stage { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; max-width: 1760px; margin: 0 auto; padding: 14px 26px 30px; align-items: start; }
+  @media (max-width: 1240px) { .stage { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+  .col-label { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .col-label i { font-style: normal; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; }
+
+  /* ---------- janela (site / crm) ---------- */
+  .win { width: 100%; max-width: 360px; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 16px 40px rgba(16,36,27,.10); overflow: hidden; }
+  .win-bar { display: flex; align-items: center; gap: 6px; background: #F4F7F6; border-bottom: 1px solid var(--line); padding: 8px 12px; }
+  .win-bar .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .dot.r { background: #F26D62; } .dot.y { background: #F5BE4F; } .dot.g { background: #4FC46A; }
+  .win-url { margin-left: 8px; font-size: 11px; color: var(--muted); background: #fff; border: 1px solid var(--line); border-radius: 7px; padding: 2px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+
+  /* site / checkout */
+  .site-body { padding: 12px 14px 14px; }
+  .site-h { font-size: 13px; font-weight: 900; margin-bottom: 8px; }
+  .site-item { display: flex; align-items: center; gap: 10px; background: #F7FAF8; border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+  .site-thumb { width: 44px; height: 44px; border-radius: 10px; background: linear-gradient(145deg,#E9F8F0,#D3F1E2); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+  .site-item b { display: block; font-size: 12px; line-height: 1.25; }
+  .site-item span { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .site-meta { margin-top: 8px; font-size: 11.5px; color: var(--muted); font-weight: 600; display: flex; flex-direction: column; gap: 3px; }
+  .site-meta b { color: var(--ink); }
+  .site-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 12px; font-weight: 800; }
+  .site-total b { font-size: 17px; color: var(--green-d); font-family: ui-monospace, Menlo, monospace; }
+  .btn-wa { margin-top: 10px; width: 100%; border: 0; border-radius: 12px; background: var(--green); color: #0E2418; font-weight: 900; font-size: 13px; padding: 11px 10px; cursor: pointer; transition: .15s; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-wa:hover { background: #00A25E; }
+  .btn-wa:disabled { opacity: .55; cursor: default; background: #9FB5AC; color: #fff; }
+  .btn-wa .ic { font-size: 15px; }
+
+  /* ---------- celulares ---------- */
+  .phone { width: 100%; max-width: 360px; background: #fff; border-radius: 30px; border: 1px solid #C9D6D0; box-shadow: 0 20px 50px rgba(16,36,27,.16); overflow: hidden; display: flex; flex-direction: column; height: 640px; position: relative; }
+  .phone-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid rgba(0,0,0,.07); flex-shrink: 0; }
+  .phone-top .av { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px; color: #fff; flex-shrink: 0; }
+  .phone-top b { display: block; font-size: 14px; line-height: 1.15; }
+  .phone-top small { font-size: 11px; color: var(--muted); font-weight: 600; }
+
+  /* WhatsApp */
+  .wa .phone-top { background: var(--wa-head); border-bottom: 1px solid #D7DADF; }
+  .wa .av { background: linear-gradient(145deg,#00C274,#007A46); }
+  .wa-head-txt b { color: #111B21; }
+  .wa-head-txt small { color: #667781; }
+  .wa-body { flex: 1; overflow-y: auto; padding: 12px 10px 14px; background-color: #E9E2D9; background-image: radial-gradient(circle at 20% 20%, rgba(255,255,255,.4) 0 24px, transparent 25px), radial-gradient(circle at 80% 60%, rgba(190,220,225,.35) 0 30px, transparent 31px), linear-gradient(140deg,#E4DED4 0%, #E9E2D9 50%, #DFE5E0 100%); background-size: 260px 260px, 320px 320px, 100% 100%; display: flex; flex-direction: column; gap: 6px; }
+  .wa-empty { margin: auto; text-align: center; color: #7D8B93; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.65); padding: 8px 14px; border-radius: 999px; }
+  .wa-foot { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--wa-head); border-top: 1px solid #D7DADF; flex-shrink: 0; }
+  .wa-foot .em { font-size: 18px; color: #8696A0; }
+  .wa-foot .inp { flex: 1; background: #fff; border-radius: 18px; height: 34px; display: flex; align-items: center; padding: 0 12px; color: #8696A0; font-size: 12.5px; }
+
+  .msg { display: flex; max-width: 100%; }
+  .msg.in { justify-content: flex-start; padding-right: 14%; }
+  .msg.out { justify-content: flex-end; padding-left: 14%; }
+  .bubble { border-radius: 12px; padding: 7px 9px 5px; font-size: 12.7px; line-height: 1.38; color: #0E1A22; white-space: pre-wrap; box-shadow: 0 1px 1px rgba(0,0,0,.12); position: relative; animation: pop .22s ease-out; word-break: break-word; }
+  .msg.in .bubble { background: var(--wa-in); border-top-left-radius: 3px; }
+  .msg.out .bubble { background: var(--wa-out); border-top-right-radius: 3px; }
+  .bubble b { font-weight: 800; }
+  .bubble a { color: #0A7CFF; text-decoration: none; word-break: break-all; }
+  .time { display: block; text-align: right; font-size: 10px; color: #7C8B94; margin-top: 3px; white-space: nowrap; }
+  .msg.out .time { color: #4C8E62; }
+  .typing .bubble { display: inline-flex; gap: 4px; align-items: center; padding: 10px 12px; }
+  .tdot { width: 6px; height: 6px; border-radius: 50%; background: #8DA0AA; animation: blink 1s infinite; }
+  .tdot:nth-child(2) { animation-delay: .18s; } .tdot:nth-child(3) { animation-delay: .36s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+
+  /* Telegram */
+  .tg .phone-top { background: var(--tg-head); border-bottom: 1px solid #D4DBE1; }
+  .tg .av { background: linear-gradient(145deg,#00C274,#007A46); }
+  .tg-body { flex: 1; overflow-y: auto; padding: 10px 8px 14px; background-color: #D9E7EA; background-image: radial-gradient(circle at 20% 20%, rgba(255,255,255,.35) 0 22px, transparent 23px), radial-gradient(circle at 80% 55%, rgba(160,200,210,.35) 0 28px, transparent 29px), radial-gradient(circle at 40% 85%, rgba(255,255,255,.3) 0 18px, transparent 19px), linear-gradient(140deg,#CFE4E6 0%, #DCE8E4 45%, #C9DDE3 100%); background-size: 260px 260px, 320px 320px, 240px 240px, 100% 100%; display: flex; flex-direction: column; gap: 7px; }
+  .date-chip { align-self: center; background: rgba(0,0,0,.26); color: #fff; font-size: 10.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
+  .tg-empty { margin: auto; text-align: center; color: #4E6470; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.65); padding: 8px 14px; border-radius: 999px; }
+  .tg .bubble { background: #fff; border-radius: 13px; box-shadow: 0 1px 2px rgba(0,0,0,.18); font-size: 12.6px; }
+  .tg .msg.in { padding-right: 16%; }
+  .tg-kb { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; }
+  .tg-kb button { border: 0; border-radius: 8px; background: rgba(64,142,255,.14); color: var(--tg-blue); font-weight: 800; font-size: 12.4px; padding: 8px 4px; cursor: pointer; font-family: inherit; transition: background .12s, transform .08s; white-space: nowrap; }
+  .tg-kb button:hover { background: rgba(64,142,255,.24); }
+  .tg-kb button:active { transform: scale(.96); }
+  .tg-kb button.used { opacity: .45; }
+  .tg-kb button:disabled { opacity: .35; cursor: default; }
+  .tg .bubble a { color: var(--tg-blue); font-weight: 700; }
+  .toast { position: absolute; top: 64px; left: 50%; transform: translateX(-50%) translateY(-10px); background: rgba(20,30,36,.85); color: #fff; padding: 6px 13px; border-radius: 14px; font-size: 12px; font-weight: 700; opacity: 0; transition: .2s; pointer-events: none; z-index: 5; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+
+  /* ---------- CRM ---------- */
+  .crm-body { padding: 10px 12px 12px; }
+  .crm-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .crm-badge { background: var(--green); color: #0E2418; font-weight: 900; font-size: 11.5px; padding: 3px 9px; border-radius: 8px; letter-spacing: .3px; }
+  .crm-tabs { display: flex; gap: 6px; margin-left: auto; font-size: 10.5px; font-weight: 800; color: var(--muted); }
+  .crm-tabs span { padding: 3px 8px; border-radius: 8px; background: #F1F5F3; }
+  .crm-tabs span.on { background: var(--ink); color: #fff; }
+  .crm-empty { text-align: center; color: var(--muted); font-size: 12px; font-weight: 700; padding: 22px 6px; background: #F7FAF8; border: 1px dashed var(--line); border-radius: 12px; }
+  .crm-order { border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; background: #fff; animation: pop .25s ease-out; }
+  .crm-order .row1 { display: flex; align-items: center; gap: 6px; }
+  .crm-id { font-family: ui-monospace, Menlo, monospace; font-weight: 800; font-size: 11.5px; color: var(--muted); }
+  .crm-name { font-weight: 800; font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pill { font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px; letter-spacing: .3px; white-space: nowrap; }
+  .pill.novo { background: #FFF3D6; color: #8A5B00; }
+  .pill.confirmado { background: #E3EEFF; color: #1D5FBF; }
+  .pill.entregue { background: #DFF6EA; color: #0A7A4A; }
+  .pill.cancelado { background: #FDE4E1; color: #B3261E; }
+  .crm-line { font-size: 11.3px; color: var(--muted); font-weight: 600; margin-top: 3px; }
+  .crm-line b { color: var(--ink); }
+  .crm-timeline { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 2px; font-size: 10.8px; color: var(--muted); font-weight: 700; }
+  .crm-timeline span b { color: var(--ink); }
+  .crm-stats { display: flex; gap: 6px; margin-top: 8px; }
+  .crm-stat { flex: 1; background: #F7FAF8; border: 1px solid var(--line); border-radius: 10px; padding: 6px 4px; text-align: center; }
+  .crm-stat b { display: block; font-size: 15px; }
+  .crm-stat span { font-size: 9.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+  .crm-note { font-size: 10.5px; color: var(--muted); font-weight: 600; margin-top: 7px; text-align: center; }
+
+  /* ---------- dica / overlay ---------- */
+  .hint { max-width: 1760px; margin: 4px auto 0; padding: 0 26px; font-size: 13px; font-weight: 700; color: var(--muted); min-height: 20px; }
+  .hint b { color: var(--ink); }
+  .pulse { animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(0,177,104,.55); } 70% { box-shadow: 0 0 0 10px rgba(0,177,104,0); } 100% { box-shadow: 0 0 0 0 rgba(0,177,104,0); } }
+
+  .overlay { position: fixed; inset: 0; background: rgba(10,22,17,.55); display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+  .overlay.show { display: flex; }
+  .ov-card { background: #fff; border-radius: 20px; padding: 18px; width: 100%; max-width: 420px; box-shadow: 0 30px 80px rgba(0,0,0,.35); animation: pop .2s ease-out; }
+  .ov-title { font-weight: 900; font-size: 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .ov-sub { font-size: 11.5px; color: var(--muted); font-weight: 600; margin-bottom: 10px; }
+  .ov-phone { background: #E9E2D9; border-radius: 16px; padding: 12px 10px; max-height: 46vh; overflow: auto; }
+  .ov-actions { display: flex; gap: 8px; margin-top: 12px; }
+  .ov-actions a, .ov-actions button { flex: 1; text-align: center; text-decoration: none; border-radius: 12px; padding: 10px; font-weight: 800; font-size: 12.5px; font-family: inherit; cursor: pointer; }
+  .ov-actions a { background: var(--green); color: #0E2418; }
+  .ov-actions button { background: #F1F5F3; border: 1px solid var(--line); color: var(--ink); }
+
+  footer { text-align: center; font-size: 11.5px; color: var(--muted); font-weight: 600; padding: 0 20px 22px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <div class="logo">FARMÁCIA <span>GO</span></div>
+    <div class="sub">Como funciona um pedido — do site até a entrega <span class="tag-demo">SIMULAÇÃO</span></div>
+  </div>
+  <div class="controls">
+    <button id="btn-play" class="btn primary">▶ Iniciar demonstração</button>
+    <button id="btn-reset" class="btn">↺ Reiniciar</button>
+  </div>
+</header>
+
+<div class="steps" id="steps">
+  <div class="step" data-step="1"><b>1</b> Cliente faz o pedido no site</div>
+  <div class="step" data-step="2"><b>2</b> Clara confirma no WhatsApp do cliente</div>
+  <div class="step" data-step="3"><b>3</b> Pedido chega no Telegram (você + motoboy)</div>
+  <div class="step" data-step="4"><b>4</b> Motoboy marca Confirmar / Entregue</div>
+  <div class="step" data-step="5"><b>5</b> Cliente recebe agradecimento + grupo</div>
+  <div class="step" data-step="6"><b>6</b> CRM atualiza sozinho</div>
+</div>
+<div class="hint" id="hint"></div>
+
+<main class="stage">
+  <!-- 1) SITE -->
+  <section class="col">
+    <div class="col-label"><i>1</i> Site — checkout</div>
+    <div class="win site">
+      <div class="win-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="win-url">farmaciago.com.br/#/checkout</span></div>
+      <div class="site-body">
+        <div class="site-h">Finalizar pedido</div>
+        <div class="site-item">
+          <div class="site-thumb">💊</div>
+          <div><b>CAIXA TIRZEC 4X 15MG</b><span>1x · R$ 864,15</span></div>
+        </div>
+        <div class="site-meta">
+          <span>Nome: <b>Maria Souza</b></span>
+          <span>WhatsApp: <b>(71) 99624-4474</b></span>
+          <span>Pagamento: <b>PIX (na entrega)</b></span>
+        </div>
+        <div class="site-total"><span>Total</span><b>R$ 864,15</b></div>
+        <button id="btn-enviar" class="btn-wa"><span class="ic">📲</span> Enviar pedido pelo WhatsApp</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2) WHATSAPP CLIENTE -->
+  <section class="col">
+    <div class="col-label"><i>2</i> WhatsApp do cliente</div>
+    <div class="phone wa">
+      <div class="phone-top">
+        <div class="av">💚</div>
+        <div class="wa-head-txt"><b>Farmácia GO</b><small>online</small></div>
+      </div>
+      <div class="wa-body" id="wa-chat">
+        <div class="wa-empty" id="wa-empty">A conversa do cliente aparece aqui…</div>
+      </div>
+      <div class="wa-foot"><span class="em">😊</span><div class="inp">Mensagem</div><span class="em">🎤</span></div>
+    </div>
+  </section>
+
+  <!-- 3) CRM -->
+  <section class="col">
+    <div class="col-label"><i>3</i> CRM — você &amp; motoboy</div>
+    <div class="win crm">
+      <div class="win-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="win-url">crm.farmaciago.com.br</span></div>
+      <div class="crm-body">
+        <div class="crm-head">
+          <span class="crm-badge">GO CRM</span>
+          <div class="crm-tabs"><span class="on">Pedidos</span><span>Clientes</span><span>Resumo</span></div>
+        </div>
+        <div id="crm-area"><div class="crm-empty">Nenhum pedido ainda</div></div>
+        <div class="crm-stats">
+          <div class="crm-stat"><b id="st-pedidos">0</b><span>Pedidos</span></div>
+          <div class="crm-stat"><b id="st-entregues">0</b><span>Entregues</span></div>
+          <div class="crm-stat"><b id="st-canc">0</b><span>Cancelados</span></div>
+        </div>
+        <div class="crm-note">Atualiza sozinho — sem precisar recarregar</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4) TELEGRAM -->
+  <section class="col">
+    <div class="col-label"><i>4</i> Telegram — você + motoboy</div>
+    <div class="phone tg">
+      <div class="phone-top">
+        <div class="av">GO</div>
+        <div><b>Farmácia GO — Pedidos</b><small>bot · @Agentecucuy761bot</small></div>
+      </div>
+      <div class="tg-body" id="tg-chat">
+        <div class="date-chip">Hoje</div>
+        <div class="tg-empty" id="tg-empty">O pedido novo chega aqui com os botões…</div>
+      </div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </section>
+</main>
+
+<footer>Simulação para demonstração — nenhuma mensagem real é enviada. Os textos são os mesmos do sistema (Clara no WhatsApp + bot no Telegram + GO CRM).</footer>
+
+<!-- overlay: mensagem pronta do motoboy -->
+<div class="overlay" id="overlay">
+  <div class="ov-card">
+    <div class="ov-title">📲 Chamar cliente — WhatsApp do motoboy</div>
+    <div class="ov-sub">O link do Telegram abre o WhatsApp do motoboy com esta mensagem pronta para o cliente:</div>
+    <div class="ov-phone"><div id="ov-msg"></div></div>
+    <div class="ov-actions">
+      <a id="ov-link" href="#" target="_blank" rel="noopener">Abrir no WhatsApp</a>
+      <button id="ov-close" type="button">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- textos reais do sistema ----------
+  var ORDER_ID = '8K3F2';
+  var CLIENTE = 'Maria Souza';
+  var FONE_DISPLAY = '(71) 99624-4474';
+  var FONE_DIGITS = '5571996244474';
+  var ITEM = 'CAIXA TIRZEC 4X 15MG';
+  var TOTAL = 'R$ 864,15';
+  var PAGAMENTO = 'PIX';
+  var GRUPO = 'https://chat.whatsapp.com/JriuoCWxXllK5J1DkpB2pF?s=sw&p=a&iam=2';
+
+  var MSG_PEDIDO_CLIENTE =
+    'Nome: Maria Souza\n\nWhatsApp: (71) 99624-4474\n\n↓↓↓↓↓↓PRODUTOS↓↓↓↓↓↓↓\n\n1x CAIXA TIRZEC 4X 15MG\n\nTotal: R$ 864,15\n\nForma de pagamento: PIX';
+
+  var ORDER_CONFIRM =
+    '✅ *Pedido confirmado!* 🎉\n\nSeu pedido já foi enviado para o nosso motoboy 🛵💨\n\nEm poucos minutos ele vai entrar em contato com você por aqui para combinar a entrega. 📦📍\n\nFique de olho no WhatsApp! 😉\nEquipe Farmácia GO 💚';
+
+  var THANK_YOU =
+    '💚 *Obrigado pela sua compra na Farmácia GO!* 🙏\n\nSua confiança é muito importante pra gente! 🥰\n\nQuando puder, passa no nosso grupo e deixa seu feedback da compra por lá 👇\n👉 ' + GRUPO + '\n\nSua opinião ajuda a Farmácia GO a melhorar cada vez mais! 💚\nEquipe Farmácia GO';
+
+  var TG_CARD =
+    '🛒 NOVO PEDIDO #' + ORDER_ID + '\n' +
+    '👤 ' + CLIENTE + ' — ' + FONE_DISPLAY + '\n\n' +
+    '📦 Pedido:\n• 1x ' + ITEM + '\n\n' +
+    '💰 Total: ' + TOTAL + '\n\n' +
+    '💳 Pagamento: ' + PAGAMENTO;
+
+  var COURIER_MSG =
+    'Olá, Maria! 👋\n' +
+    'Sou o motoboy da Farmácia GO 🛵\n\n' +
+    '📦 *Seu pedido:*\n• 1x ' + ITEM + '\n\n' +
+    '💰 *Total:* ' + TOTAL + '\n\n' +
+    '💳 *Forma de pagamento:* ' + PAGAMENTO + '\n\n' +
+    '📍 Para concluir a entrega, confirma a forma de pagamento e envia sua localização atual aqui, por favor. 🙏';
+
+  var WA_LINK = 'https://wa.me/' + FONE_DIGITS + '?text=' + encodeURIComponent(COURIER_MSG);
+
+  // ---------- elementos ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var waChat = $('wa-chat'), waEmpty = $('wa-empty');
+  var tgChat = $('tg-chat'), tgEmpty = $('tg-empty'), toastEl = $('toast');
+  var crmArea = $('crm-area');
+  var btnEnviar = $('btn-enviar'), btnPlay = $('btn-play'), btnReset = $('btn-reset');
+  var hint = $('hint');
+  var overlay = $('overlay'), ovMsg = $('ov-msg'), ovLink = $('ov-link'), ovClose = $('ov-close');
+
+  var state = null, timers = [];
+  function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+  function scrollBottom(el) { el.scrollTop = el.scrollHeight; }
+
+  function fmt(text) {
+    var h = String(text)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    h = h.replace(/\*(.+?)\*/g, '<b>$1</b>');
+    h = h.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+    h = h.replace(/\n/g, '<br>');
+    return h;
+  }
+
+  function stepState(n, cls) {
+    var el = document.querySelector('.step[data-step="' + n + '"]');
+    if (!el) return;
+    el.classList.remove('active', 'done');
+    if (cls) el.classList.add(cls);
+  }
+  function setHint(html) { hint.innerHTML = html || ''; }
+
+  function newState() {
+    return { sent: false, confirmed: false, delivered: false, canceled: false, crmShown: false, cardShown: false, thanksSent: false, toastTimer: null };
+  }
+
+  function resetAll() {
+    clearTimers();
+    state = newState();
+    waChat.innerHTML = ''; waChat.appendChild(waEmpty); waEmpty.style.display = '';
+    tgChat.innerHTML = ''; tgChat.appendChild(tgEmpty);
+    // mantém o chip "Hoje" no Telegram
+    var chip = document.createElement('div'); chip.className = 'date-chip'; chip.textContent = 'Hoje';
+    tgChat.insertBefore(chip, tgEmpty);
+    tgEmpty.style.display = '';
+    crmArea.innerHTML = '<div class="crm-empty">Nenhum pedido ainda</div>';
+    $('st-pedidos').textContent = '0'; $('st-entregues').textContent = '0'; $('st-canc').textContent = '0';
+    btnEnviar.disabled = false; btnEnviar.innerHTML = '<span class="ic">📲</span> Enviar pedido pelo WhatsApp';
+    overlay.classList.remove('show');
+    [1,2,3,4,5,6].forEach(function (n) { stepState(n, null); });
+    setHint('Clique em <b>▶ Iniciar demonstração</b> (ou em <b>Enviar pedido pelo WhatsApp</b>) para começar.');
+  }
+
+  // ---------- WhatsApp ----------
+  function addWa(dir, html, time) {
+    waEmpty.style.display = 'none';
+    var wrap = document.createElement('div'); wrap.className = 'msg ' + dir;
+    var b = document.createElement('div'); b.className = 'bubble';
+    b.innerHTML = html + '<span class="time">' + time + ' ✓✓</span>';
+    wrap.appendChild(b); waChat.appendChild(wrap); scrollBottom(waChat);
+    return wrap;
+  }
+  function typingWa(show, time) {
+    var ex = document.getElementById('wa-typing');
+    if (!show) { if (ex) ex.remove(); return; }
+    if (ex) return;
+    var wrap = document.createElement('div'); wrap.className = 'msg in typing'; wrap.id = 'wa-typing';
+    wrap.innerHTML = '<div class="bubble"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span></div>';
+    waChat.appendChild(wrap); scrollBottom(waChat);
+  }
+  function claraSays(text, time, delay, done) {
+    typingWa(true);
+    later(function () {
+      typingWa(false);
+      addWa('in', fmt(text), time);
+      if (done) done();
+    }, delay || 1400);
+  }
+
+  // ---------- Telegram ----------
+  function addTg(dir, html, time) {
+    tgEmpty.style.display = 'none';
+    var wrap = document.createElement('div'); wrap.className = 'msg ' + dir;
+    var b = document.createElement('div'); b.className = 'bubble';
+    b.innerHTML = html + (time ? '<span class="time">' + time + '</span>' : '');
+    wrap.appendChild(b); tgChat.appendChild(wrap); scrollBottom(tgChat);
+    return b;
+  }
+  function toast(txt) {
+    toastEl.textContent = txt; toastEl.classList.add('show');
+    clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1700);
+  }
+  function tgCard() {
+    tgEmpty.style.display = 'none';
+    var wrap = document.createElement('div'); wrap.className = 'msg in';
+    var b = document.createElement('div'); b.className = 'bubble';
+    b.innerHTML = fmt(TG_CARD);
+    var kb = document.createElement('div'); kb.className = 'tg-kb';
+    function mk(label, id, fn) {
+      var x = document.createElement('button'); x.type = 'button'; x.textContent = label; x.id = id;
+      x.addEventListener('click', fn);
+      kb.appendChild(x); return x;
+    }
+    mk('✅ Confirmar', 'tg-confirmar', function () { tgAction('confirmado'); });
+    mk('🚚 Entregue', 'tg-entregue', function () { tgAction('entregue'); });
+    mk('❌ Cancelar', 'tg-cancelar', function () { tgAction('cancelado'); });
+    mk('📲 Chamar cliente', 'tg-chamar', function () { tgAction('chamar'); });
+    b.appendChild(kb);
+    var t = document.createElement('span'); t.className = 'time'; t.textContent = '14:32'; b.appendChild(t);
+    wrap.appendChild(b); tgChat.appendChild(wrap); scrollBottom(tgChat);
+  }
+
+  function disableTgButtons(except) {
+    ['tg-confirmar', 'tg-entregue', 'tg-cancelar', 'tg-chamar'].forEach(function (id) {
+      var b = document.getElementById(id); if (b && id !== except) b.disabled = true;
+    });
+  }
+
+  function tgAction(kind) {
+    if (!state || !state.cardShown) return;
+    if (kind === 'chamar') {
+      var bch = document.getElementById('tg-chamar');
+      if (bch) bch.classList.add('used');
+      var link = WA_LINK.replace(/&/g, '&amp;');
+      addTg('in', '📲 Chamar cliente — toque no link pra abrir o WhatsApp dele com a mensagem pronta:<br><a href="' + link + '" target="_blank" rel="noopener">' + WA_LINK.slice(0, 70) + '…</a>', '14:32');
+      toast('Link enviado abaixo');
+      showOverlay();
+      return;
+    }
+    if (state.canceled || state.delivered) return; // já finalizado
+    if (kind === 'confirmado') {
+      if (state.confirmed) return;
+      state.confirmed = true;
+      var b = document.getElementById('tg-confirmar'); if (b) b.classList.add('used');
+      addTg('in', '✅ Pedido #' + ORDER_ID + ' (' + CLIENTE + ') marcado como Confirmado.', '14:33');
+      toast('Pedido atualizado: Confirmado');
+      crmSetStatus('confirmado', '14:33');
+      stepState(4, 'active');
+      setHint('Confirmar <b>não manda nada</b> pro cliente — é só o motoboy avisando que viu e vai levar. Agora clique em <b>🚚 Entregue</b>.');
+      return;
+    }
+    if (kind === 'entregue') {
+      state.delivered = true;
+      var be = document.getElementById('tg-entregue'); if (be) be.classList.add('used');
+      addTg('in', '✅ Pedido #' + ORDER_ID + ' (' + CLIENTE + ') marcado como Entregue.', '14:35');
+      toast('Pedido atualizado: Entregue');
+      crmSetStatus('entregue', '14:35');
+      stepState(4, 'done');
+      disableTgButtons(null); // mantém Chamar cliente desabilitado? não: reabilita só chamar
+      var bch = document.getElementById('tg-chamar'); if (bch) bch.disabled = false;
+      // Clara manda o agradecimento no WhatsApp do cliente
+      setHint('🚚 Entregue! O CRM já mudou e a Clara está mandando o <b>agradecimento + convite do grupo</b> no WhatsApp do cliente…');
+      later(function () {
+        claraSays(THANK_YOU, '14:35', 1600, function () {
+          stepState(5, 'done');
+          setHint('Pronto! 🎉 Esse é o fluxo completo: site → WhatsApp → CRM → Telegram → WhatsApp (agradecimento + grupo).');
+        });
+      }, 600);
+      later(function () { stepState(5, 'active'); }, 50);
+      return;
+    }
+    if (kind === 'cancelado') {
+      state.canceled = true;
+      var bc = document.getElementById('tg-cancelar'); if (bc) bc.classList.add('used');
+      addTg('in', '✅ Pedido #' + ORDER_ID + ' (' + CLIENTE + ') marcado como Cancelado.', '14:33');
+      toast('Pedido atualizado: Cancelado');
+      crmSetStatus('cancelado', '14:33');
+      disableTgButtons();
+      setHint('Pedido cancelado — o cliente <b>não</b> recebe agradecimento.');
+    }
+  }
+
+  // ---------- CRM ----------
+  var crmOrder = { status: 'novo', timeline: [] };
+  var pillLabel = { novo: 'Novo', confirmado: 'Confirmado', entregue: 'Entregue', cancelado: 'Cancelado' };
+  function crmRender() {
+    if (!state.crmShown) return;
+    var tl = crmOrder.timeline.map(function (t) {
+      return '<span><b>' + pillLabel[t.status] + '</b> · ' + t.time + (t.by ? ' · ' + t.by : '') + '</span>';
+    }).join('');
+    crmArea.innerHTML =
+      '<div class="crm-order">' +
+        '<div class="row1"><span class="crm-id">#' + ORDER_ID + '</span><span class="crm-name">' + CLIENTE + '</span>' +
+        '<span class="pill ' + crmOrder.status + '">' + pillLabel[crmOrder.status] + '</span></div>' +
+        '<div class="crm-line"><b>' + TOTAL + '</b> · ' + PAGAMENTO + ' · 1x ' + ITEM + '</div>' +
+        '<div class="crm-timeline">' + tl + '</div>' +
+      '</div>';
+    $('st-pedidos').textContent = '1';
+    $('st-entregues').textContent = crmOrder.status === 'entregue' ? '1' : '0';
+    $('st-canc').textContent = crmOrder.status === 'cancelado' ? '1' : '0';
+  }
+  function crmShowOrder() {
+    state.crmShown = true;
+    crmOrder = { status: 'novo', timeline: [{ status: 'novo', time: '14:32' }] };
+    crmRender();
+    stepState(6, 'done');
+  }
+  function crmSetStatus(st, time) {
+    if (!state.crmShown) return;
+    crmOrder.status = st;
+    crmOrder.timeline.push({ status: st, time: time, by: 'motoboy' });
+    crmRender();
+  }
+
+  // ---------- overlay ----------
+  function showOverlay() {
+    ovMsg.innerHTML = '';
+    var wrap = document.createElement('div'); wrap.className = 'msg out';
+    var b = document.createElement('div'); b.className = 'bubble';
+    b.style.background = '#D9FDD3';
+    b.innerHTML = fmt(COURIER_MSG);
+    wrap.appendChild(b); ovMsg.appendChild(wrap);
+    ovLink.href = WA_LINK;
+    overlay.classList.add('show');
+  }
+  ovClose.addEventListener('click', function () { overlay.classList.remove('show'); });
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) overlay.classList.remove('show'); });
+
+  // ---------- envio do pedido (início do fluxo) ----------
+  function enviarPedido() {
+    if (state.sent) return;
+    state.sent = true;
+    btnEnviar.disabled = true;
+    btnEnviar.innerHTML = '<span class="ic">✓</span> Pedido enviado pelo WhatsApp';
+    setHint('O cliente clicou em <b>Enviar pedido pelo WhatsApp</b>: a mensagem chega no WhatsApp da Clara…');
+    stepState(1, 'active');
+
+    // mensagem do cliente no WhatsApp (sai do celular dele)
+    addWa('out', fmt(MSG_PEDIDO_CLIENTE), '14:32');
+    stepState(1, 'done');
+
+    // a Clara salva no CRM, manda o cartão no Telegram e confirma no WhatsApp
+    later(function () { crmShowOrder(); stepState(6, 'active'); }, 700);
+    later(function () { stepState(6, 'done'); }, 2000);
+
+    later(function () {
+      state.cardShown = true;
+      tgCard();
+      stepState(3, 'done');
+      setHint('Pedido salvo no CRM e <b>cartão enviado no Telegram</b> (dono + motoboy). A Clara está confirmando no WhatsApp do cliente…');
+    }, 1600);
+
+    later(function () {
+      stepState(2, 'active');
+      claraSays(ORDER_CONFIRM, '14:32', 1300, function () {
+        stepState(2, 'done');
+        setHint('Pronto até aqui: WhatsApp do cliente confirmado ✅ e Telegram com o cartão ✅. <b>Agora clique em 🚚 Entregue no Telegram</b> (ou ✅ Confirmar antes).');
+        var be = document.getElementById('tg-entregue');
+        if (be) be.classList.add('pulse');
+      });
+    }, 2400);
+  }
+
+  btnEnviar.addEventListener('click', enviarPedido);
+  btnPlay.addEventListener('click', function () {
+    if (state.sent) { resetAll(); }
+    setHint('Rodando a demonstração…');
+    enviarPedido();
+  });
+  btnReset.addEventListener('click', resetAll);
+
+  resetAll();
+})();
+</script>
+</body>
+</html>
