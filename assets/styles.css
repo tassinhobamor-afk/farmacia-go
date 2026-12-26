@@ -164,3 +164,8 @@ body{background:var(--bg-primary);color:var(--text-primary);font-family:'Plus Ja
 .ck-combo-warn:empty{display:none}
 .ck-comb-sum{display:inline-block;margin-top:.25rem}
 .ck-btn-primary:disabled{opacity:.5;cursor:not-allowed}
+
+.ck-combo-warn{margin:.6rem 0 0;font-size:.88rem;font-weight:800;color:#92400E;text-align:center;background:#FEF3C7;border:1px solid #F59E0B;border-radius:.75rem;padding:.6rem .75rem;line-height:1.35}
+.ck-combo-warn:empty{display:none}
+.ck-loc-note{font-size:.84rem;color:var(--text-primary);line-height:1.5;margin-top:.75rem;background:var(--bg-elevated);border:1px solid var(--border);border-radius:.75rem;padding:.6rem .7rem}
+.ck-loc-note.ck-loc-note--active{color:#006B3D;font-weight:700;background:#D9F5E8;border:1px solid #9FE3C2}
