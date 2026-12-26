@@ -528,13 +528,13 @@ ${itemsHTML}
       const n = payState.parcelas || 0;
       const semLine = 'sem juros: ' + fmtBRL(totalBRL);
       if (payState.method === 'combinado') {
-        const { pix, din, car, feeC, carComTaxa, somaSemTaxa, faltaBase } = comboSoma();
-        if (somaSemTaxa > 0 && car > 0 && Math.abs(faltaBase) <= 0.009) {
+        const { pix, din, car, feeC, carComTaxa, somaSemTaxa } = comboSoma();
+        if (somaSemTaxa > 0) {
           totalEl.textContent = fmtBRL(pix + din + carComTaxa);
-          if (totalSemEl) totalSemEl.textContent = semLine;
-          if (totalNote) totalNote.textContent = payState.debito
+          if (totalSemEl) totalSemEl.textContent = car > 0 ? semLine : '';
+          if (totalNote) totalNote.textContent = car <= 0 ? '' : (payState.debito
             ? 'combinado — débito à vista, inclui taxa de ' + pct(DEBIT_FEE)
-            : 'combinado — ' + (n || 1) + 'x no cartão, inclui taxa de ' + pct(feeC);
+            : 'combinado — ' + (n || 1) + 'x no cartão, inclui taxa de ' + pct(feeC));
         } else {
           totalEl.textContent = fmtBRL(totalBRL);
           if (totalSemEl) totalSemEl.textContent = '';
