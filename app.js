@@ -311,7 +311,7 @@ ${items.length ? '' : `<div class="text-center py-16 space-y-3"><div class="w-16
     const itemsHTML = cart.length ? cart.map(it => {
       const p = BY_HANDLE.get(it.handle);
       if (!p) return '';
-      return `<div class="ck-item"><img src="${esc(p.img)}" alt="${esc(p.name)}"/><div class="ck-item-name">${esc(p.name)}<div class="ck-item-qty">${it.qty} un.</div></div><span class="ck-item-price">${esc(brl(p.pixUSD * it.qty))}</span></div>`;
+      return `<div class="ck-item" data-handle="${esc(p.handle)}"><img src="${esc(p.img)}" alt="${esc(p.name)}"/><div class="ck-item-name">${esc(p.name)}<div class="ck-item-ctrl"><div class="cart-stepper"><button type="button" class="ck-dec" data-handle="${esc(p.handle)}" aria-label="Diminuir quantidade de ${esc(p.name)}">−</button><span class="cart-qty-num" aria-live="polite">${it.qty}</span><button type="button" class="ck-inc" data-handle="${esc(p.handle)}" aria-label="Aumentar quantidade de ${esc(p.name)}">+</button></div><button type="button" class="ck-remove" data-handle="${esc(p.handle)}" aria-label="Apagar ${esc(p.name)}">${ICON.trash}<span>Apagar</span></button></div></div><span class="ck-item-price">${esc(brl(p.pixUSD * it.qty))}</span></div>`;
     }).join('') : '<p class="text-xs text-[var(--text-secondary)] py-4">Seu carrinho está vazio. <a class="accent-strong font-bold" href="#/produtos">Ver produtos</a></p>';
 
     return `<div class="ck-wrap">
@@ -388,8 +388,8 @@ ${itemsHTML}
     const ids = ['ck-name', 'ck-phone'];
     const payState = { method: '' };
     const values = () => Object.fromEntries(ids.map(id => [id, ($('#' + id)?.value || '').trim()]));
-    const total = cart.reduce((s, it) => s + (BY_HANDLE.get(it.handle)?.pixUSD || 0) * it.qty, 0);
-    const totalBRL = Number((total * FX).toFixed(2));
+    let total = cart.reduce((s, it) => s + (BY_HANDLE.get(it.handle)?.pixUSD || 0) * it.qty, 0);
+    let totalBRL = Number((total * FX).toFixed(2));
 
     // ---- forma de pagamento ----
     const comboInputs = ['ck-comb-pix', 'ck-comb-din', 'ck-comb-car'];
@@ -478,6 +478,39 @@ ${itemsHTML}
     });
     renderSim();
     updateCombHint();
+
+    // ---- alterar quantidade / apagar direto no resumo do pedido ----
+    function recalcCheckout() {
+      total = cart.reduce((s, it) => s + (BY_HANDLE.get(it.handle)?.pixUSD || 0) * it.qty, 0);
+      totalBRL = Number((total * FX).toFixed(2));
+      $('.ck-item').forEach(row => {
+        const h = row.dataset.handle;
+        const it = cart.find(x => x.handle === h);
+        const p = BY_HANDLE.get(h);
+        if (!it || !p) return;
+        const q = row.querySelector('.cart-qty-num'); if (q) q.textContent = it.qty;
+        const pr = row.querySelector('.ck-item-price'); if (pr) pr.textContent = brl(p.pixUSD * it.qty);
+      });
+      if (simVal) simVal.value = totalBRL.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      renderSim();
+      updateCombHint();
+    }
+    $('.ck-wrap')?.addEventListener('click', (e) => {
+      const inc = e.target.closest('.ck-inc');
+      const dec = e.target.closest('.ck-dec');
+      const rem = e.target.closest('.ck-remove');
+      const btn = inc || dec || rem;
+      if (!btn) return;
+      const h = btn.dataset.handle;
+      const it = cart.find(x => x.handle === h);
+      if (!it) return;
+      if (inc) it.qty++;
+      else if (dec) { it.qty--; if (it.qty <= 0) cart = cart.filter(x => x !== it); }
+      else if (rem) cart = cart.filter(x => x !== it);
+      saveCart();
+      if (!cart.length) { render(); toast('Carrinho vazio.'); return; }
+      recalcCheckout();
+    });
 
     function submit() {
       const v = values();
