@@ -223,3 +223,12 @@ body{background:var(--bg-primary);color:var(--text-primary);font-family:'Plus Ja
 .ampola-brand.sel{background:#00B168;border-color:#00B168;color:#1A1608}
 .ampola-pick-hint{margin:.55rem 0 0;font-size:.72rem;font-weight:600;color:var(--text-secondary)}
 .ampola-pick-hint.err{color:#B91C1C}
+
+/* --- anti-zoom acidental no celular (iOS Safari / Chrome Android / iPad): campos com 16px e sem zoom por duplo toque.
+   O pinch-zoom (o cliente abrindo/afastando os dedos) continua liberado — o viewport NAO tem user-scalable=no/maximum-scale. --- */
+html, body { touch-action: manipulation; }
+@media (max-width: 767px), (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="button"]):not([type="submit"]),
+  select, textarea { font-size: 16px !important; }
+  .ck-input { font-size: 16px !important; }
+}
