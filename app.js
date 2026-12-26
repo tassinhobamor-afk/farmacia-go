@@ -361,6 +361,7 @@ ${field('ck-phone', 'WhatsApp / Telefone', 'Ex: +55 71 99999-9999', { required: 
 <div class="ck-step"><span class="ck-num">3</span><h2>Resumo do pedido</h2></div>
 ${itemsHTML}
 <div class="ck-total"><span>Total</span><strong id="ck-total-val">${esc(brl(total))}</strong></div>
+<p class="ck-total-sem" id="ck-total-sem"></p>
 <p class="ck-total-note" id="ck-total-note"></p>
 <div class="ck-pay-after">${ICON.check}<span>Pagamento somente após a entrega</span></div>
 <div class="ck-actions">
@@ -401,19 +402,22 @@ ${itemsHTML}
       const [pix, din, car] = comboValues();
       const feeC = payState.debito ? DEBIT_FEE : (CARD_FEE[payState.parcelas || 1] || 0);
       const carComTaxa = car * (1 + feeC);
-      return { pix, din, car, feeC, carComTaxa, somaSemTaxa: pix + din + car, somaComTaxa: pix + din + carComTaxa, falta: Math.round((totalBRL - (pix + din + carComTaxa)) * 100) / 100 };
+      return { pix, din, car, feeC, carComTaxa, somaSemTaxa: pix + din + car, somaComTaxa: pix + din + carComTaxa, faltaBase: Math.round((totalBRL - (pix + din + car)) * 100) / 100, falta: Math.round((totalBRL - (pix + din + carComTaxa)) * 100) / 100 };
     }
     function updateSendState() {
       const send = $('#ck-send');
       const warn = $('#ck-combo-warn');
       if (!send) return;
       if (payState.method === 'combinado') {
-        const { somaSemTaxa, somaComTaxa, falta } = comboSoma();
-        const block = somaSemTaxa <= 0 || falta > 0.009;
+        const { somaSemTaxa, faltaBase } = comboSoma();
+        const block = somaSemTaxa <= 0 || Math.abs(faltaBase) > 0.009;
         send.disabled = block;
-        if (warn) warn.textContent = somaSemTaxa <= 0
-          ? '⚠️ Preencha o combinado (PIX, dinheiro e/ou cartão) para liberar o envio.'
-          : (block ? '⚠️ Falta ' + fmtBRL(Math.max(0, falta)) + ' para atingir o total (somando com a taxa do cartão).' : '');
+        if (warn) {
+          if (somaSemTaxa <= 0) warn.textContent = '⚠️ Preencha o combinado (PIX, dinheiro e/ou cartão) para liberar o envio.';
+          else if (faltaBase > 0.009) warn.textContent = '⚠️ Faltam ' + fmtBRL(faltaBase) + ' para completar o total do pedido.';
+          else if (faltaBase < -0.009) warn.textContent = '⚠️ Passou ' + fmtBRL(-faltaBase) + ' do total do pedido. Corrija os valores para continuar.';
+          else warn.textContent = '';
+        }
       } else {
         send.disabled = false;
         if (warn) warn.textContent = '';
@@ -421,12 +425,13 @@ ${itemsHTML}
     }
     function updateCombHint() {
       const hint = $('#ck-comb-hint'); if (!hint) return;
-      const { pix, din, car, feeC, carComTaxa, somaSemTaxa, somaComTaxa, falta } = comboSoma();
+      const { pix, din, car, feeC, carComTaxa, somaSemTaxa, somaComTaxa, faltaBase } = comboSoma();
       let st = '';
-      if (somaSemTaxa > 0 && falta > 0.009) st = ` Faltam ${fmtBRL(falta)} para atingir o total.`;
-      else if (somaSemTaxa > 0) st = ' ✓ Atingiu o total.';
-      const cardPart = car > 0 ? `cartão ${fmtBRL(carComTaxa)} (com taxa ${pct(feeC)})` : 'cartão R$\u00a00,00';
-      hint.innerHTML = `OBS: se for pagar de mais de uma forma, preencha quanto em cada uma — a soma, com a taxa do cartão, precisa atingir o total do pedido (${fmtBRL(totalBRL)}).<br><span class="ck-comb-sum">Soma: PIX ${fmtBRL(pix)} + dinheiro ${fmtBRL(din)} + ${cardPart} = <strong>${fmtBRL(somaComTaxa)}</strong><b>${st}</b></span>`;
+      if (somaSemTaxa > 0 && faltaBase > 0.009) st = ` Faltam ${fmtBRL(faltaBase)} para completar o total.`;
+      else if (somaSemTaxa > 0 && faltaBase < -0.009) st = ` Passou ${fmtBRL(-faltaBase)} do total.`;
+      else if (somaSemTaxa > 0) st = ' ✓ Soma confere com o total do pedido.';
+      const cardPart = car > 0 ? `cartão ${fmtBRL(car)} (juros ${pct(feeC)} → cobrar ${fmtBRL(carComTaxa)} na maquininha)` : 'cartão R$\u00a00,00';
+      hint.innerHTML = `OBS: se for pagar de mais de uma forma, preencha quanto em cada uma — PIX + dinheiro + cartão precisa bater exatamente com o total do pedido (${fmtBRL(totalBRL)}). Os juros do cartão entram à parte.<br><span class="ck-comb-sum">Soma: PIX ${fmtBRL(pix)} + dinheiro ${fmtBRL(din)} + ${cardPart} = <strong>${fmtBRL(somaSemTaxa)}</strong><b>${st}</b></span>`;
       const cardInfo = $('#ck-comb-card-info');
       if (cardInfo) {
         if (car > 0) {
@@ -473,6 +478,7 @@ ${itemsHTML}
     const simVal = $('#ck-sim-val');
     const simTable = $('#ck-sim-table');
     const totalEl = $('#ck-total-val');
+    const totalSemEl = $('#ck-total-sem');
     const totalNote = $('#ck-total-note');
     const pct = (fee) => (fee * 100).toFixed(2).replace('.', ',') + '%';
     function simBase() {
@@ -492,28 +498,32 @@ ${itemsHTML}
     function updateSummaryTotal() {
       if (!totalEl) return;
       const n = payState.parcelas || 0;
+      const semLine = 'sem juros: ' + fmtBRL(totalBRL);
       if (payState.method === 'combinado') {
-        const { pix, din, car, feeC, carComTaxa, somaSemTaxa } = comboSoma();
-        if (somaSemTaxa > 0) {
+        const { pix, din, car, feeC, carComTaxa, somaSemTaxa, faltaBase } = comboSoma();
+        if (somaSemTaxa > 0 && car > 0 && Math.abs(faltaBase) <= 0.009) {
           totalEl.textContent = fmtBRL(pix + din + carComTaxa);
-          if (totalNote) totalNote.textContent = car <= 0 ? '' : (payState.debito
-            ? 'combinado — inclui taxa de débito (' + pct(DEBIT_FEE) + ')'
-            : 'combinado — ' + (n || 1) + 'x no cartão, inclui taxa de ' + pct(feeC));
+          if (totalSemEl) totalSemEl.textContent = semLine;
+          if (totalNote) totalNote.textContent = payState.debito
+            ? 'combinado — débito à vista, inclui taxa de ' + pct(DEBIT_FEE)
+            : 'combinado — ' + (n || 1) + 'x no cartão, inclui taxa de ' + pct(feeC);
         } else {
           totalEl.textContent = fmtBRL(totalBRL);
+          if (totalSemEl) totalSemEl.textContent = '';
           if (totalNote) totalNote.textContent = '';
         }
       } else if (payState.method === 'cartao' && payState.debito) {
-        const v = totalBRL;
-        totalEl.textContent = fmtBRL(v * (1 + DEBIT_FEE));
+        totalEl.textContent = fmtBRL(totalBRL * (1 + DEBIT_FEE));
+        if (totalSemEl) totalSemEl.textContent = semLine;
         if (totalNote) totalNote.textContent = 'débito à vista — inclui taxa de ' + pct(DEBIT_FEE);
       } else if (payState.method === 'cartao' && n) {
-        const v = totalBRL;
         const fee = CARD_FEE[n] || 0;
-        totalEl.textContent = fmtBRL(v * (1 + fee));
+        totalEl.textContent = fmtBRL(totalBRL * (1 + fee));
+        if (totalSemEl) totalSemEl.textContent = semLine;
         if (totalNote) totalNote.textContent = n + 'x no cartão — inclui taxa de ' + pct(fee);
       } else {
         totalEl.textContent = fmtBRL(totalBRL);
+        if (totalSemEl) totalSemEl.textContent = '';
         if (totalNote) totalNote.textContent = '';
       }
     }
@@ -626,10 +636,9 @@ ${itemsHTML}
         const [pix, din, car] = comboValues();
         const soma = pix + din + car;
         if (soma <= 0) { err.textContent = 'Preencha os valores do pagamento combinado (PIX, dinheiro e/ou cartão).'; err.style.display = 'block'; return; }
-        const feeC = payState.debito ? DEBIT_FEE : (CARD_FEE[payState.parcelas || 1] || 0);
-        const somaComTaxa = pix + din + car * (1 + feeC);
-        const faltaC = Math.round((totalBRL - somaComTaxa) * 100) / 100;
-        if (faltaC > 0.009) { err.textContent = 'O combinado ainda não atingiu o total do pedido: somando com a taxa do cartão dá ' + fmtBRL(somaComTaxa) + ' e faltam ' + fmtBRL(faltaC) + ' para ' + fmtBRL(totalBRL) + '.'; err.style.display = 'block'; return; }
+        const difC = Math.round((soma - totalBRL) * 100) / 100;
+        if (difC < -0.009) { err.textContent = 'O combinado está faltando ' + fmtBRL(-difC) + ' para completar o total do pedido (' + fmtBRL(totalBRL) + ').'; err.style.display = 'block'; return; }
+        if (difC > 0.009) { err.textContent = 'O combinado passou ' + fmtBRL(difC) + ' do total do pedido (' + fmtBRL(totalBRL) + '). Corrija os valores para enviar.'; err.style.display = 'block'; return; }
         const parts = [];
         if (pix > 0) parts.push(fmtBRL(pix) + ' no PIX');
         if (din > 0) parts.push(fmtBRL(din) + ' em dinheiro');
@@ -650,14 +659,17 @@ ${itemsHTML}
       const totalNow = cart.reduce((s, it) => s + (BY_HANDLE.get(it.handle)?.pixUSD || 0) * it.qty, 0);
       const totalNowBRL = Number((totalNow * FX).toFixed(2));
       let totalMsg = brl(totalNow);
+      let temJuros = false;
       if (payState.method === 'combinado') {
         const [pixC, dinC, carC] = comboValues();
         const feeT = payState.debito ? DEBIT_FEE : (CARD_FEE[payState.parcelas || 1] || 0);
-        totalMsg = fmtBRL(pixC + dinC + carC * (1 + feeT));
+        if (carC > 0) { totalMsg = fmtBRL(pixC + dinC + carC * (1 + feeT)); temJuros = true; }
+        else totalMsg = fmtBRL(pixC + dinC);
       } else if (payState.method === 'cartao') {
         const vT = totalNowBRL;
+        temJuros = true;
         if (payState.debito) totalMsg = fmtBRL(vT * (1 + DEBIT_FEE));
-        else if (payState.parcelas || 0) totalMsg = fmtBRL(vT * (1 + (CARD_FEE[payState.parcelas] || 0)));
+        else totalMsg = fmtBRL(vT * (1 + (CARD_FEE[payState.parcelas || 1] || 0)));
       }
       const lines = [
         'Nome: ' + v['ck-name'],
@@ -667,6 +679,7 @@ ${itemsHTML}
         ...cart.map(it => `${it.qty}x ${BY_HANDLE.get(it.handle)?.name || it.handle}`),
         '',
         'Total: ' + totalMsg,
+        ...(temJuros ? ['Total sem juros: ' + brl(totalNow)] : []),
         '',
         'Forma de pagamento: ' + payLine,
         '',
