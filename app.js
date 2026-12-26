@@ -640,20 +640,22 @@ ${itemsHTML}
         if (difC < -0.009) { err.textContent = 'O combinado está faltando ' + fmtBRL(-difC) + ' para completar o total do pedido (' + fmtBRL(totalBRL) + ').'; err.style.display = 'block'; return; }
         if (difC > 0.009) { err.textContent = 'O combinado passou ' + fmtBRL(difC) + ' do total do pedido (' + fmtBRL(totalBRL) + '). Corrija os valores para enviar.'; err.style.display = 'block'; return; }
         const parts = [];
-        if (pix > 0) parts.push(fmtBRL(pix) + ' no PIX');
-        if (din > 0) parts.push(fmtBRL(din) + ' em dinheiro');
+        if (pix > 0) parts.push('PIX: ' + fmtBRL(pix));
+        if (din > 0) parts.push('Dinheiro: ' + fmtBRL(din));
         if (car > 0) {
           if (payState.debito) {
             const totD = car * (1 + DEBIT_FEE);
-            parts.push(fmtBRL(car) + ' no cartão de débito à vista — cobrar na maquininha: ' + fmtBRL(totD) + ' (taxa ' + pct(DEBIT_FEE) + ') para receber ' + fmtBRL(car));
+            parts.push('Cartão de débito (à vista): ' + fmtBRL(car));
+            parts.push('Cobrar na maquininha: ' + fmtBRL(totD) + ' (taxa ' + pct(DEBIT_FEE) + ') para receber ' + fmtBRL(car));
           } else {
             const selN = payState.parcelas || 1;
             const fee = CARD_FEE[selN] || 0;
             const totCar = car * (1 + fee);
-            parts.push(fmtBRL(car) + ' no cartão de crédito (' + selN + 'x de ' + fmtBRL(totCar / selN) + ') — cobrar na maquininha: ' + fmtBRL(totCar) + ' (taxa ' + pct(fee) + ') para receber ' + fmtBRL(car));
+            parts.push('Cartão de crédito: ' + fmtBRL(car) + ' — ' + selN + 'x de ' + fmtBRL(totCar / selN));
+            parts.push('Cobrar na maquininha: ' + fmtBRL(totCar) + ' (taxa ' + pct(fee) + ') para receber ' + fmtBRL(car));
           }
         }
-        payLine = 'Combinado — ' + parts.join(' + ');
+        payLine = 'Combinado\n' + parts.join('\n');
       }
       err.style.display = 'none';
       const totalNow = cart.reduce((s, it) => s + (BY_HANDLE.get(it.handle)?.pixUSD || 0) * it.qty, 0);
