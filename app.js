@@ -117,6 +117,7 @@
   const CART_TTL = 10 * 60 * 1000; // 10 minutos
   let cart = [];
   let cartSavedAt = 0;
+  let cartWarnedAt = 0;
   (function loadCart() {
     try {
       const raw = JSON.parse(localStorage.getItem(CART_KEY) || 'null');
@@ -127,6 +128,7 @@
     } catch { cart = []; }
   })();
   function saveCart() {
+    cartWarnedAt = 0;
     try {
       if (cart.length) {
         cartSavedAt = Date.now();
@@ -140,8 +142,14 @@
   }
   function expireCart() {
     if (!cart.length || !cartSavedAt) return;
-    if (Date.now() - cartSavedAt > CART_TTL) {
-      cart = []; cartSavedAt = 0;
+    const left = CART_TTL - (Date.now() - cartSavedAt);
+    if (left > 0 && left <= 60000 && cartWarnedAt !== cartSavedAt) {
+      cartWarnedAt = cartSavedAt;
+      toast('Seu carrinho expira em 1 minuto — finalize o pedido logo.');
+      return;
+    }
+    if (left <= 0) {
+      cart = []; cartSavedAt = 0; cartWarnedAt = 0;
       try { localStorage.removeItem(CART_KEY); } catch {}
       renderCart();
       toast('Carrinho expirou após 10 minutos — adicione os produtos de novo.');
@@ -341,10 +349,16 @@ ${field('ck-phone', 'WhatsApp / Telefone', 'Ex: +55 71 99999-9999', { required: 
 <div class="ck-fields two">
 <div class="ck-field"><label for="ck-comb-pix">PIX (R$)</label><input id="ck-comb-pix" class="ck-input" inputmode="decimal" placeholder="0,00"/></div>
 <div class="ck-field"><label for="ck-comb-din">Dinheiro (R$)</label><input id="ck-comb-din" class="ck-input" inputmode="decimal" placeholder="0,00"/></div>
-<div class="ck-field"><label for="ck-comb-car">Cartão de crédito (R$)</label><input id="ck-comb-car" class="ck-input" inputmode="decimal" placeholder="0,00"/></div>
+<div class="ck-field"><label for="ck-comb-car">Cartão (crédito/débito) (R$)</label><input id="ck-comb-car" class="ck-input" inputmode="decimal" placeholder="0,00"/></div>
 </div>
 <p class="ck-comb-hint" id="ck-comb-hint"></p>
 <p class="ck-comb-card-info" id="ck-comb-card-info"></p>
+<div class="ck-comb-fill hidden" id="ck-comb-fill">
+<span>Completar o que falta:</span>
+<button type="button" class="ck-fill-btn" data-fill="ck-comb-pix">no PIX</button>
+<button type="button" class="ck-fill-btn" data-fill="ck-comb-din">no dinheiro</button>
+<button type="button" class="ck-fill-btn" data-fill="ck-comb-car">no cartão</button>
+</div>
 </div>
 <div class="ck-sim hidden" id="ck-sim">
 <p class="ck-sim-title">💳 Simulador de cartão de crédito</p>
@@ -444,6 +458,8 @@ ${itemsHTML}
           }
         } else cardInfo.textContent = '';
       }
+      const fillRow = $('#ck-comb-fill');
+      if (fillRow) fillRow.classList.toggle('hidden', !(somaSemTaxa > 0 && faltaBase > 0.009));
       updateSendState();
     }
     $$('.ck-pay-opt').forEach(btn => btn.addEventListener('click', () => {
@@ -473,6 +489,18 @@ ${itemsHTML}
       }
       updateCombHint();
     }));
+    $('#ck-comb-fill')?.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-fill]');
+      if (!b) return;
+      const target = $('#' + b.dataset.fill);
+      if (!target) return;
+      const { faltaBase } = comboSoma();
+      if (faltaBase <= 0.009) return;
+      const cur = parseBRLNum(target.value);
+      target.value = (cur + faltaBase).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      target.dispatchEvent(new Event('input', { bubbles: true }));
+      toast('Restante de ' + fmtBRL(faltaBase) + ' adicionado.');
+    });
 
     // ---- simulador de cartão ----
     const simVal = $('#ck-sim-val');
@@ -615,6 +643,11 @@ ${itemsHTML}
       const err = $('#ck-error');
       if (cart.length === 0) { err.textContent = 'Seu carrinho está vazio. Adicione produtos antes de finalizar.'; err.style.display = 'block'; return; }
       if (missing.length) { err.textContent = 'Preencha os campos obrigatórios: ' + missing.join(', ') + '.'; err.style.display = 'block'; $('#' + ids.find(id => $('#' + id)?.required && !v[id]))?.focus(); return; }
+      const nomePartes = (v['ck-name'] || '').trim().split(/\s+/).filter(Boolean);
+      if (nomePartes.length < 2) { err.textContent = 'Informe seu nome completo (nome e sobrenome).'; err.style.display = 'block'; $('#ck-name')?.focus(); return; }
+      let fone = (v['ck-phone'] || '').replace(/\D/g, '');
+      if (fone.length >= 12 && fone.startsWith('55')) fone = fone.slice(2);
+      if (!/^[1-9]{2}9?\d{8}$/.test(fone)) { err.textContent = 'Informe um WhatsApp válido com DDD (ex.: 71 99999-9999).'; err.style.display = 'block'; $('#ck-phone')?.focus(); return; }
       if (!payState.method) { err.textContent = 'Escolha uma forma de pagamento.'; err.style.display = 'block'; return; }
       let payLine = '';
       if (payState.method === 'pix') payLine = 'PIX';
@@ -717,7 +750,7 @@ ${itemsHTML}
       else if (path === '/checkout') DYN_VIEW.innerHTML = checkoutPage();
       else if (path.startsWith('/produto/')) {
         const p = BY_HANDLE.get(decodeURIComponent(path.replace('/produto/', '')));
-        DYN_VIEW.innerHTML = p ? `<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8"><a href="#/produtos" class="text-xs font-bold accent-strong inline-flex items-center gap-1 mb-6">← Voltar aos produtos</a><div class="grid md:grid-cols-2 gap-8 bg-[var(--bg-card)] border border-[var(--border)] rounded-3xl p-6 sm:p-8"><div class="bg-white border border-[var(--border)] rounded-2xl p-6 flex items-center justify-center min-h-[320px]"><img src="${esc(p.img)}" alt="${esc(p.name)}" class="max-h-[380px] w-full object-contain"></div><div class="space-y-4">${p.brand ? `<span class="bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-[10px] font-semibold px-2.5 py-1 rounded-full">${esc(p.brand)}</span>` : ''}<h1 class="text-2xl font-extrabold tracking-tight leading-snug">${esc(p.name)}</h1><p class="text-sm text-[var(--text-secondary)]">${esc(p.description)}</p><div class="border-t border-[var(--border)] pt-4"><p class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] font-bold">Preço PIX</p><div class="flex items-center gap-2 mt-1"><strong class="text-3xl font-black font-mono pix-price">${esc(p.pixBRL)}</strong><span class="pix-badge text-white text-[9px] font-black px-2 py-0.5 rounded">PIX</span>${p.struckBRL ? `<span class="text-sm text-[var(--text-muted)] line-through font-mono">${esc(p.struckBRL)}</span>` : ''}</div></div><div class="flex items-center gap-3 pt-2"><button type="button" class="add-to-cart flex-1 h-12 rounded-xl bg-[#00B168] hover:bg-[#009A5A] text-[#1A1608] font-bold text-sm flex items-center justify-center gap-2" data-handle="${esc(p.handle)}">${ICON.bag} Adicionar ao carrinho</button></div><p class="text-xs text-[var(--text-muted)]">Produto original lacrado. Entrega em Salvador e região com pagamento após a entrega.</p></div></div></div>` : infoPage('Produto não encontrado', '<p>O produto solicitado não está disponível.</p>');
+        DYN_VIEW.innerHTML = p ? `<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8"><a href="#/produtos" class="text-xs font-bold accent-strong inline-flex items-center gap-1 mb-6">← Voltar aos produtos</a><div class="grid md:grid-cols-2 gap-8 bg-[var(--bg-card)] border border-[var(--border)] rounded-3xl p-6 sm:p-8"><div class="bg-white border border-[var(--border)] rounded-2xl p-6 flex items-center justify-center min-h-[320px]"><img src="${esc(p.img)}" alt="${esc(p.name)}" class="max-h-[380px] w-full object-contain"></div><div class="space-y-4">${p.brand ? `<span class="bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-[10px] font-semibold px-2.5 py-1 rounded-full">${esc(p.brand)}</span>` : ''}<h1 class="text-2xl font-extrabold tracking-tight leading-snug">${esc(p.name)}</h1><p class="text-sm text-[var(--text-secondary)]">${esc(p.description)}</p><div class="border-t border-[var(--border)] pt-4"><p class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] font-bold">Preço PIX</p><div class="flex items-center gap-2 mt-1"><strong class="text-3xl font-black font-mono pix-price">${esc(p.pixBRL)}</strong><span class="pix-badge text-white text-[9px] font-black px-2 py-0.5 rounded">PIX</span>${p.struckBRL ? `<span class="text-sm text-[var(--text-muted)] line-through font-mono">${esc(p.struckBRL)}</span>` : ''}</div></div><div class="flex items-center gap-3 pt-2"><button type="button" class="add-to-cart flex-1 h-12 rounded-xl bg-[#00B168] hover:bg-[#009A5A] text-[#1A1608] font-bold text-sm flex items-center justify-center gap-2" data-handle="${esc(p.handle)}">${ICON.bag} Adicionar ao carrinho</button><a class="h-12 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[#D9F5E8] text-[var(--text-primary)] font-bold text-xs inline-flex items-center justify-center gap-2 shrink-0" target="_blank" rel="noopener noreferrer" aria-label="Compartilhar ${esc(p.name)} no WhatsApp" title="Compartilhar no WhatsApp" href="https://wa.me/?text=${encodeURIComponent(p.name + ' — ' + p.pixBRL + ' na Farmácia GO: https://farmaciago.com.br/#/produto/' + encodeURIComponent(p.handle))}">${ICON.phone}<span class="hidden sm:inline">Compartilhar</span></a></div><p class="text-xs text-[var(--text-muted)]">Produto original lacrado. Entrega em Salvador e região com pagamento após a entrega.</p></div></div></div>` : infoPage('Produto não encontrado', '<p>O produto solicitado não está disponível.</p>');
       } else if (path === '/como-comprar') {
         DYN_VIEW.innerHTML = infoPage('Como comprar', '<p>1. Escolha os produtos no catálogo e adicione ao carrinho.</p><p>2. No checkout, preencha seus <strong>dados pessoais</strong> e clique em <strong>Enviar pedido pelo WhatsApp</strong>.</p><p>3. Envie a mensagem do pedido no WhatsApp e depois compartilhe sua <strong>localização em tempo real</strong> com a equipe.</p><p>4. Receba seu pedido original lacrado. <strong>O pagamento é feito somente após a entrega.</strong></p>');
       } else if (path === '/carrinho') {
@@ -795,6 +828,39 @@ ${itemsHTML}
     }
     requestAnimationFrame(tick);
   })();
+
+  /* ---------------- horário de funcionamento (aberto/fechado) ---------------- */
+  function updateOpenBadge() {
+    const els = [$('#open-badge'), $('#open-badge-footer')].filter(Boolean);
+    if (!els.length) return;
+    let parts;
+    try {
+      parts = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Bahia', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+    } catch (e) { return; }
+    const get = (t) => (parts.find(p => p.type === t)?.value || '');
+    const wd = get('weekday').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace('.', '').slice(0, 3);
+    const days = { dom: 0, seg: 1, ter: 2, qua: 3, qui: 4, sex: 5, sab: 6 };
+    const day = days[wd];
+    if (day === undefined) return;
+    const hh = parseInt(get('hour'), 10) % 24;
+    const mm = parseInt(get('minute'), 10);
+    const nowMin = hh * 60 + mm;
+    const ABRE = 8 * 60 + 30, FECHA = 17 * 60 + 30;
+    const aberto = day >= 1 && day <= 6 && nowMin >= ABRE && nowMin < FECHA;
+    let text;
+    if (aberto) text = 'Aberto agora';
+    else if (day >= 1 && day <= 6 && nowMin < ABRE) text = 'Fechado — abre hoje às 08:30';
+    else if (day === 0 || day === 6) text = 'Fechado — abre segunda às 08:30';
+    else text = 'Fechado — abre amanhã às 08:30';
+    els.forEach(el => {
+      el.textContent = text;
+      el.classList.toggle('is-open', aberto);
+      el.classList.toggle('is-closed', !aberto);
+      el.title = 'Horário: Seg – Sáb, 08:30 às 17:30 (horário de Salvador)';
+    });
+  }
+  updateOpenBadge();
+  setInterval(updateOpenBadge, 60000);
 
   window.addEventListener('hashchange', render);
   window.addEventListener('pageshow', e => { if (e.persisted) render(); });

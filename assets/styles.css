@@ -188,3 +188,20 @@ body{background:var(--bg-primary);color:var(--text-primary);font-family:'Plus Ja
 
 .ck-total-sem{margin:.1rem 0 0;text-align:right;font-size:.8rem;font-weight:700;color:var(--text-secondary)}
 .ck-total-sem:empty{display:none}
+
+/* ---- open badge ---- */
+.open-badge{display:inline-flex;align-items:center;gap:.3rem;padding:.24rem .55rem;border-radius:999px;font-size:.68rem;font-weight:800;line-height:1.2;white-space:nowrap;background:#E5E7EB;color:#374151;border:1px solid transparent;flex-shrink:0}
+.open-badge::before{content:"";width:.42rem;height:.42rem;border-radius:50%;background:currentColor;display:inline-block;flex-shrink:0}
+.open-badge.is-open{background:#D9F5E8;color:#006B3D;border-color:#9FE3C2}
+.open-badge.is-closed{background:#FEE2E2;color:#991B1B;border-color:#FECACA}
+#open-badge-footer{margin-left:.5rem;vertical-align:middle;font-size:.7rem}
+@media(max-width:420px){.open-badge{font-size:.62rem;padding:.2rem .45rem}}
+/* ---- completar o que falta (combinado) ---- */
+.ck-comb-fill{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-top:.55rem;font-size:.72rem;font-weight:700;color:var(--text-secondary)}
+.ck-comb-fill.hidden{display:none!important}
+.ck-fill-btn{border:1px solid var(--border);background:var(--bg-card);color:var(--text-primary);border-radius:.55rem;padding:.34rem .6rem;font-size:.7rem;font-weight:800;cursor:pointer;font-family:inherit}
+.ck-fill-btn:hover{background:#D9F5E8}
+.ck-fill-btn:active{transform:scale(.96)}
+/* ---- resumo sticky abaixo do cabecalho ---- */
+@media(min-width:960px){.ck-summary{top:13.5rem}}
+@media(max-width:959px){.ck-summary{position:static}}
