@@ -159,3 +159,8 @@ body{background:var(--bg-primary);color:var(--text-primary);font-family:'Plus Ja
 .ck-comb-card-info:empty{display:none}
 
 #ck-sim-row.hidden{display:none!important}
+
+.ck-combo-warn{margin:.45rem 0 0;font-size:.72rem;font-weight:700;color:#b45309;text-align:center}
+.ck-combo-warn:empty{display:none}
+.ck-comb-sum{display:inline-block;margin-top:.25rem}
+.ck-btn-primary:disabled{opacity:.5;cursor:not-allowed}
