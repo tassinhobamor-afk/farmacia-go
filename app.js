@@ -491,7 +491,6 @@ ${itemsHTML}
     const values = () => Object.fromEntries(ids.map(id => [id, ($('#' + id)?.value || '').trim()]));
     const phoneEl = $('#ck-phone');
     if (phoneEl) {
-      phoneEl.setAttribute('maxlength', '15');
       phoneEl.addEventListener('input', () => {
         const posFim = phoneEl.selectionStart === phoneEl.value.length;
         phoneEl.value = maskPhoneBR(phoneEl.value);
