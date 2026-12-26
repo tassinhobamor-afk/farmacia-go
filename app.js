@@ -5,6 +5,44 @@
   const BY_HANDLE = new Map(PRODUCTS.map(p => [p.handle, p]));
   const FX = DATA.fx || 5.8;
 
+  // ---- Ampola avulsa: variantes por marca, geradas automaticamente das caixas 15mg em estoque ----
+  const AMPOLA_BASE_HANDLE = 'ampola-avulsa-15mg';
+  const AMPOLA_BOX_RE = /15\s*MG/i;
+  function ampolaBrandSlug(s) {
+    return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+  (function buildAmpolaVariants() {
+    const base = BY_HANDLE.get(AMPOLA_BASE_HANDLE);
+    if (!base) return;
+    const seen = new Set();
+    const variants = [];
+    for (const p of PRODUCTS) {
+      if (!p || p.isAmpolaBase) continue;
+      if (p.category !== 'Controle de Peso' || !AMPOLA_BOX_RE.test(p.name || '') || !p.brand || !p.inStock) continue;
+      const slug = ampolaBrandSlug(p.brand);
+      if (!slug || seen.has(slug)) continue;
+      seen.add(slug);
+      const v = {
+        handle: 'ampola-15mg-' + slug,
+        name: 'AMPOLA ' + String(p.brand).toUpperCase() + ' 15MG/0,5ML',
+        brand: p.brand,
+        category: 'Controle de Peso',
+        description: base.description,
+        img: base.img,
+        pixUSD: base.pixUSD,
+        pixBRL: base.pixBRL,
+        struckBRL: '', badge: '', discount: 0,
+        isNew: false, isKit: false, bestSeller: false, inStock: true,
+        kind: 'ampola', ampolaBrand: p.brand, ampolaSourceHandle: p.handle,
+        unitUSD: base.unitUSD, tiers: base.tiers
+      };
+      variants.push(v);
+      BY_HANDLE.set(v.handle, v);
+    }
+    base.ampolaVariants = variants;
+    base.inStock = variants.length > 0;
+  })();
+
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -85,7 +123,7 @@
 <a class="relative w-full bg-white overflow-hidden block h-40 sm:h-44" href="${href}"><img alt="${esc(p.name)}" width="320" height="320" loading="lazy" decoding="async" class="w-full h-full object-contain p-2 group-hover:scale-[1.03] transition-transform duration-500 ease-out" src="${esc(p.img)}">${p.badge ? `<div class="absolute top-2.5 left-2.5 z-10 discount-badge text-white text-[10px] font-black tracking-wide px-2.5 py-0.5 rounded-full shadow-sm">${esc(p.badge)}</div>` : ''}</a>
 <div class="flex-1 flex flex-col justify-between p-2.5 gap-1.5"><div>${p.brand ? `<div class="flex items-center gap-2 mb-1"><span class="bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-[10px] font-semibold px-2 py-0.5 rounded-full">${esc(p.brand)}</span></div>` : ''}<a class="block group-hover:text-[var(--accent)] transition-colors" href="${href}"><h3 class="font-bold text-[var(--text-primary)] line-clamp-2 leading-snug text-xs min-h-[2rem]">${esc(p.name)}</h3></a></div>
 <div class="border-t border-[var(--border)] flex flex-col gap-2.5 pt-2"><div class="min-w-0 flex-1"><div class="flex items-center gap-1.5 leading-none mb-1 min-h-[14px]"><span class="text-[9px] sm:text-[10px] text-[var(--text-muted)] font-medium uppercase tracking-wider">A partir de</span>${p.struckBRL ? `<span class="text-[11px] text-[var(--text-muted)] line-through font-mono">${esc(p.struckBRL)}</span>` : ''}</div><div class="flex items-center gap-1.5 flex-nowrap"><strong class="font-black font-mono whitespace-nowrap block leading-tight pix-price text-[15px] sm:text-base">${esc(p.pixBRL)}</strong><span class="pix-badge text-white text-[8px] font-black px-1.5 py-0.5 rounded shrink-0 tracking-wide">PIX</span></div></div>
-<div class="flex items-center gap-1.5"><button type="button" class="add-to-cart flex-1 min-w-0 h-9 rounded-xl border font-bold text-xs flex items-center justify-center gap-1 sm:gap-1.5 transition-all duration-200 active:scale-95 border-[var(--accent)] accent-ink bg-transparent hover:bg-[var(--accent)] hover:text-[#1A1608]" data-handle="${esc(p.handle)}">${ICON.bag}<span class="whitespace-nowrap">Adicionar</span></button><a class="bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[#1A1608] font-bold text-xs h-9 px-3 sm:px-3.5 rounded-xl transition-all flex items-center justify-center gap-1 shrink-0 active:scale-95" href="${href}"><span>Ver</span>${ICON.arrow}</a></div></div></div></div>`;
+<div class="flex items-center gap-1.5">${p.isAmpolaBase ? `<a class="flex-1 min-w-0 h-9 rounded-xl border font-bold text-xs flex items-center justify-center gap-1 sm:gap-1.5 transition-all duration-200 active:scale-95 border-[var(--accent)] accent-ink bg-[var(--accent)] text-[#1A1608]" href="${href}"><span class="whitespace-nowrap">Escolher marca</span></a>` : `<button type="button" class="add-to-cart flex-1 min-w-0 h-9 rounded-xl border font-bold text-xs flex items-center justify-center gap-1 sm:gap-1.5 transition-all duration-200 active:scale-95 border-[var(--accent)] accent-ink bg-transparent hover:bg-[var(--accent)] hover:text-[#1A1608]" data-handle="${esc(p.handle)}">${ICON.bag}<span class="whitespace-nowrap">Adicionar</span></button>`}<a class="bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[#1A1608] font-bold text-xs h-9 px-3 sm:px-3.5 rounded-xl transition-all flex items-center justify-center gap-1 shrink-0 active:scale-95" href="${href}"><span>Ver</span>${ICON.arrow}</a></div></div></div></div>`;
   }
 
   $$('[role="tab"][data-tab]').forEach(btn => {
@@ -212,8 +250,26 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
 
   document.addEventListener('click', e => {
+    const ab = e.target.closest('.ampola-brand');
+    if (ab) {
+      $$('.ampola-brand').forEach(b => b.classList.toggle('sel', b === ab));
+      const hint = $('#ampola-pick-hint');
+      if (hint) { hint.textContent = 'Marca escolhida: ' + ab.textContent.trim() + '. Agora toque em Adicionar ao carrinho.'; hint.classList.remove('err'); }
+      const addBtn = document.querySelector('.add-to-cart[data-ampola-base]');
+      if (addBtn) addBtn.dataset.handle = ab.dataset.handle;
+      return;
+    }
     const add = e.target.closest('.add-to-cart');
-    if (add) { e.preventDefault(); addToCart(add.dataset.handle); return; }
+    if (add) {
+      e.preventDefault();
+      if (add.dataset.ampolaBase && add.dataset.handle === AMPOLA_BASE_HANDLE) {
+        const hint = $('#ampola-pick-hint');
+        if (hint) { hint.textContent = 'Escolha uma marca acima primeiro.'; hint.classList.add('err'); hint.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+        return;
+      }
+      addToCart(add.dataset.handle);
+      return;
+    }
     const inc = e.target.closest('.cart-inc');
     if (inc) { addToCart(inc.dataset.handle, 1, true); return; }
     const dec = e.target.closest('.cart-dec');
@@ -714,7 +770,13 @@ ${itemsHTML}
         'WhatsApp: ' + v['ck-phone'],
         '',
         '↓↓↓↓↓↓PRODUTOS↓↓↓↓↓↓↓',
-        ...cart.map(it => `${it.qty}x ${BY_HANDLE.get(it.handle)?.name || it.handle}`),
+        ...cart.map(it => {
+          const pr = BY_HANDLE.get(it.handle);
+          if (!pr) return it.qty + 'x ' + it.handle;
+          if (pr.kind === 'ampola') return it.qty + 'x AMPOLA ' + String(pr.ampolaBrand || '').toUpperCase();
+          if (pr.category === 'Controle de Peso' && AMPOLA_BOX_RE.test(pr.name || '')) return it.qty + 'x CAIXA ' + pr.name;
+          return it.qty + 'x ' + pr.name;
+        }),
         '',
         'Total: ' + totalMsg,
         '',
@@ -756,7 +818,7 @@ ${itemsHTML}
       else if (path === '/checkout') DYN_VIEW.innerHTML = checkoutPage();
       else if (path.startsWith('/produto/')) {
         const p = BY_HANDLE.get(decodeURIComponent(path.replace('/produto/', '')));
-        DYN_VIEW.innerHTML = p ? `<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8"><a href="#/produtos" class="text-xs font-bold accent-strong inline-flex items-center gap-1 mb-6">← Voltar aos produtos</a><div class="grid md:grid-cols-2 gap-8 bg-[var(--bg-card)] border border-[var(--border)] rounded-3xl p-6 sm:p-8"><div class="bg-white border border-[var(--border)] rounded-2xl p-6 flex items-center justify-center min-h-[320px]"><img src="${esc(p.img)}" alt="${esc(p.name)}" class="max-h-[380px] w-full object-contain"></div><div class="space-y-4">${p.brand ? `<span class="bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-[10px] font-semibold px-2.5 py-1 rounded-full">${esc(p.brand)}</span>` : ''}<h1 class="text-2xl font-extrabold tracking-tight leading-snug">${esc(p.name)}</h1><p class="text-sm text-[var(--text-secondary)]">${esc(p.description)}</p><div class="border-t border-[var(--border)] pt-4"><p class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] font-bold">Preço PIX</p><div class="flex items-center gap-2 mt-1"><strong class="text-3xl font-black font-mono pix-price">${esc(p.pixBRL)}</strong><span class="pix-badge text-white text-[9px] font-black px-2 py-0.5 rounded">PIX</span>${p.struckBRL ? `<span class="text-sm text-[var(--text-muted)] line-through font-mono">${esc(p.struckBRL)}</span>` : ''}</div></div><div class="flex items-center gap-3 pt-2"><button type="button" class="add-to-cart flex-1 h-12 rounded-xl bg-[#00B168] hover:bg-[#009A5A] text-[#1A1608] font-bold text-sm flex items-center justify-center gap-2" data-handle="${esc(p.handle)}">${ICON.bag} Adicionar ao carrinho</button><a class="h-12 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[#D9F5E8] text-[var(--text-primary)] font-bold text-xs inline-flex items-center justify-center gap-2 shrink-0" target="_blank" rel="noopener noreferrer" aria-label="Compartilhar ${esc(p.name)} no WhatsApp" title="Compartilhar no WhatsApp" href="https://wa.me/?text=${encodeURIComponent(p.name + ' — ' + p.pixBRL + ' na Farmácia GO: https://farmaciago.com.br/#/produto/' + encodeURIComponent(p.handle))}">${ICON.phone}<span class="hidden sm:inline">Compartilhar</span></a></div><p class="text-xs text-[var(--text-muted)]">Produto original lacrado. Entrega em Salvador e região com pagamento após a entrega.</p></div></div></div>` : infoPage('Produto não encontrado', '<p>O produto solicitado não está disponível.</p>');
+        DYN_VIEW.innerHTML = p ? `<div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8"><a href="#/produtos" class="text-xs font-bold accent-strong inline-flex items-center gap-1 mb-6">← Voltar aos produtos</a><div class="grid md:grid-cols-2 gap-8 bg-[var(--bg-card)] border border-[var(--border)] rounded-3xl p-6 sm:p-8"><div class="bg-white border border-[var(--border)] rounded-2xl p-6 flex items-center justify-center min-h-[320px]"><img src="${esc(p.img)}" alt="${esc(p.name)}" class="max-h-[380px] w-full object-contain"></div><div class="space-y-4">${p.brand ? `<span class="bg-[var(--bg-elevated)] text-[var(--text-secondary)] text-[10px] font-semibold px-2.5 py-1 rounded-full">${esc(p.brand)}</span>` : ''}<h1 class="text-2xl font-extrabold tracking-tight leading-snug">${esc(p.name)}</h1><p class="text-sm text-[var(--text-secondary)]">${esc(p.description)}</p>${p.isAmpolaBase ? `<div class="ampola-pick"><p class="ampola-pick-title">Escolha a marca</p><div class="ampola-brands" id="ampola-brands">${(p.ampolaVariants || []).map(v => `<button type="button" class="ampola-brand" data-handle="${esc(v.handle)}">${esc(v.ampolaBrand)}</button>`).join('')}</div><p class="ampola-pick-hint" id="ampola-pick-hint">Escolha uma marca acima para adicionar ao carrinho.</p></div>` : ''}<div class="border-t border-[var(--border)] pt-4"><p class="text-[10px] uppercase tracking-wider text-[var(--text-muted)] font-bold">Preço PIX</p><div class="flex items-center gap-2 mt-1"><strong class="text-3xl font-black font-mono pix-price">${esc(p.pixBRL)}</strong><span class="pix-badge text-white text-[9px] font-black px-2 py-0.5 rounded">PIX</span>${p.struckBRL ? `<span class="text-sm text-[var(--text-muted)] line-through font-mono">${esc(p.struckBRL)}</span>` : ''}</div></div><div class="flex items-center gap-3 pt-2"><button type="button" class="add-to-cart flex-1 h-12 rounded-xl bg-[#00B168] hover:bg-[#009A5A] text-[#1A1608] font-bold text-sm flex items-center justify-center gap-2" data-handle="${esc(p.handle)}"${p.isAmpolaBase ? ' data-ampola-base="1"' : ''}>${ICON.bag} Adicionar ao carrinho</button><a class="h-12 px-3.5 rounded-xl border border-[var(--border)] bg-[var(--bg-elevated)] hover:bg-[#D9F5E8] text-[var(--text-primary)] font-bold text-xs inline-flex items-center justify-center gap-2 shrink-0" target="_blank" rel="noopener noreferrer" aria-label="Compartilhar ${esc(p.name)} no WhatsApp" title="Compartilhar no WhatsApp" href="https://wa.me/?text=${encodeURIComponent(p.name + ' — ' + p.pixBRL + ' na Farmácia GO: https://farmaciago.com.br/#/produto/' + encodeURIComponent(p.handle))}">${ICON.phone}<span class="hidden sm:inline">Compartilhar</span></a></div><p class="text-xs text-[var(--text-muted)]">Produto original lacrado. Entrega em Salvador e região com pagamento após a entrega.</p></div></div></div>` : infoPage('Produto não encontrado', '<p>O produto solicitado não está disponível.</p>');
       } else if (path === '/como-comprar') {
         DYN_VIEW.innerHTML = infoPage('Como comprar', '<p>1. Escolha os produtos no catálogo e adicione ao carrinho.</p><p>2. No checkout, preencha seus <strong>dados pessoais</strong> e clique em <strong>Enviar pedido pelo WhatsApp</strong>.</p><p>3. Envie a mensagem do pedido no WhatsApp e depois compartilhe sua <strong>localização em tempo real</strong> com a equipe.</p><p>4. Receba seu pedido original lacrado. <strong>O pagamento é feito somente após a entrega.</strong></p>');
       } else if (path === '/carrinho') {

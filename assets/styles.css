@@ -213,3 +213,13 @@ body{background:var(--bg-primary);color:var(--text-primary);font-family:'Plus Ja
 .cart-fab-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#00B168;color:#1A1608;font-size:11px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--bg-primary);line-height:1}
 .cart-fab-badge.hidden{display:none}
 @media(min-width:768px){.cart-fab,.cart-fab.show{display:none!important}}
+
+/* ---- escolha de marca da ampola avulsa ---- */
+.ampola-pick{margin-top:.25rem;padding:.85rem;border:1px dashed var(--border);border-radius:1rem;background:var(--bg-elevated)}
+.ampola-pick-title{font-size:.7rem;font-weight:800;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.05em;margin:0 0 .5rem}
+.ampola-brands{display:flex;flex-wrap:wrap;gap:.45rem}
+.ampola-brand{padding:.5rem .85rem;border-radius:.7rem;border:1.5px solid var(--border);background:var(--bg-card);font-weight:800;font-size:.8rem;color:var(--text-primary);cursor:pointer;font-family:inherit;transition:all .12s}
+.ampola-brand:hover{border-color:var(--accent);background:#D9F5E8}
+.ampola-brand.sel{background:#00B168;border-color:#00B168;color:#1A1608}
+.ampola-pick-hint{margin:.55rem 0 0;font-size:.72rem;font-weight:600;color:var(--text-secondary)}
+.ampola-pick-hint.err{color:#B91C1C}
