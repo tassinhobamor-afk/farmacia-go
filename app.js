@@ -409,7 +409,7 @@ ${items.length ? '' : `<div class="text-center py-16 space-y-3"><div class="w-16
 <div class="ck-step"><span class="ck-num">1</span><h2>Dados pessoais</h2></div>
 <div class="ck-fields two">
 ${field('ck-name', 'Nome completo', 'Seu nome e sobrenome', { required: true, full: true })}
-${field('ck-phone', 'WhatsApp / Telefone', 'Ex: +55 71 99999-9999', { required: true, type: 'tel' })}
+${field('ck-phone', 'WhatsApp / Telefone', 'Ex: (71) 99999-9999', { required: true, type: 'tel' })}
 </div></div>
 <div class="ck-card">
 <div class="ck-step"><span class="ck-num">2</span><h2>Forma de pagamento</h2></div>
@@ -473,6 +473,15 @@ ${itemsHTML}
     return isNaN(n) || n < 0 ? 0 : n;
   };
   const fmtBRL = (n) => 'R$\u00a0' + Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function maskPhoneBR(raw) {
+    let d = String(raw || '').replace(/\D/g, '');
+    if (d.length > 11 && d.startsWith('55')) d = d.slice(2);
+    d = d.slice(0, 11);
+    if (d.length <= 2) return d;
+    if (d.length <= 6) return '(' + d.slice(0, 2) + ') ' + d.slice(2);
+    if (d.length <= 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+    return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+  }
 
   function bindCheckout() {
     const form = $('#checkout-form');
@@ -480,6 +489,15 @@ ${itemsHTML}
     const ids = ['ck-name', 'ck-phone'];
     const payState = { method: '' };
     const values = () => Object.fromEntries(ids.map(id => [id, ($('#' + id)?.value || '').trim()]));
+    const phoneEl = $('#ck-phone');
+    if (phoneEl) {
+      phoneEl.setAttribute('maxlength', '15');
+      phoneEl.addEventListener('input', () => {
+        const posFim = phoneEl.selectionStart === phoneEl.value.length;
+        phoneEl.value = maskPhoneBR(phoneEl.value);
+        if (posFim) { try { phoneEl.setSelectionRange(phoneEl.value.length, phoneEl.value.length); } catch {} }
+      });
+    }
     let total = cart.reduce((s, it) => s + (BY_HANDLE.get(it.handle)?.pixUSD || 0) * it.qty, 0);
     let totalBRL = Number((total * FX).toFixed(2));
 
