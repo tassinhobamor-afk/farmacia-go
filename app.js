@@ -428,16 +428,13 @@ ${itemsHTML}
       hint.innerHTML = `OBS: se for pagar de mais de uma forma, preencha quanto em cada uma — a soma, com a taxa do cartão, precisa atingir o total do pedido (${fmtBRL(totalBRL)}).<br><span class="ck-comb-sum">Soma: PIX ${fmtBRL(pix)} + dinheiro ${fmtBRL(din)} + ${cardPart} = <strong>${fmtBRL(somaComTaxa)}</strong><b>${st}</b></span>`;
       const cardInfo = $('#ck-comb-card-info');
       if (cardInfo) {
-        if (somaSemTaxa > 0) {
-          const soma = somaSemTaxa;
+        if (car > 0) {
+          const totalGeral = pix + din + carComTaxa;
           if (payState.debito) {
-            const totD = soma * (1 + DEBIT_FEE);
-            cardInfo.textContent = 'Combinado (' + fmtBRL(soma) + '): débito à vista — total com taxa: ' + fmtBRL(totD) + ' (' + pct(DEBIT_FEE) + ')';
+            cardInfo.textContent = 'Cartão ' + fmtBRL(car) + ' no débito à vista — cobrar na maquininha ' + fmtBRL(carComTaxa) + ' (taxa ' + pct(DEBIT_FEE) + ') — total com juros: ' + fmtBRL(totalGeral);
           } else {
             const n = payState.parcelas || 1;
-            const fee = CARD_FEE[n] || 0;
-            const tot = soma * (1 + fee);
-            cardInfo.textContent = 'Combinado (' + fmtBRL(soma) + '): ' + n + 'x de ' + fmtBRL(tot / n) + ' — total com taxa: ' + fmtBRL(tot) + ' (' + pct(fee) + ')';
+            cardInfo.textContent = 'Cartão ' + fmtBRL(car) + ' em ' + n + 'x de ' + fmtBRL(carComTaxa / n) + ' — cobrar na maquininha ' + fmtBRL(carComTaxa) + ' (taxa ' + pct(feeC) + ') — total com juros: ' + fmtBRL(totalGeral);
           }
         } else cardInfo.textContent = '';
       }
@@ -448,8 +445,8 @@ ${itemsHTML}
       $$('.ck-pay-opt').forEach(b => b.classList.toggle('is-active', b === btn));
       const m = payState.method;
       $('#ck-comb')?.classList.toggle('hidden', m !== 'combinado');
-      const somaVal = comboValues().reduce((a, b) => a + b, 0);
-      const simShow = m === 'cartao' || (m === 'combinado' && somaVal > 0);
+      const carVal = parseBRLNum($('#ck-comb-car')?.value);
+      const simShow = m === 'cartao' || (m === 'combinado' && carVal > 0);
       $('#ck-sim')?.classList.toggle('hidden', !simShow);
       $('#ck-sim-row')?.classList.add('hidden');
       setSimObs();
@@ -464,8 +461,8 @@ ${itemsHTML}
     }));
     comboInputs.forEach(id => $('#' + id)?.addEventListener('input', () => {
       if (payState.method === 'combinado') {
-        const somaVal = comboValues().reduce((a, b) => a + b, 0);
-        $('#ck-sim')?.classList.toggle('hidden', !(somaVal > 0));
+        const carVal = parseBRLNum($('#ck-comb-car')?.value);
+        $('#ck-sim')?.classList.toggle('hidden', !(carVal > 0));
         renderSim();
       }
       updateCombHint();
@@ -477,21 +474,35 @@ ${itemsHTML}
     const totalEl = $('#ck-total-val');
     const totalNote = $('#ck-total-note');
     const pct = (fee) => (fee * 100).toFixed(2).replace('.', ',') + '%';
-    function simBaseValue() {
-      if (payState.method === 'combinado') return comboValues().reduce((a, b) => a + b, 0);
-      return totalBRL;
+    function simBase() {
+      if (payState.method === 'combinado') {
+        const [pix, din, car] = comboValues();
+        return { v: car, other: pix + din };
+      }
+      return { v: totalBRL, other: 0 };
     }
     function setSimObs() {
       const obs = $('#ck-sim-obs');
       if (!obs) return;
       obs.textContent = payState.method === 'combinado'
-        ? 'Clique em uma linha para escolher (débito ou parcelas) — calculado sobre a soma do combinado (PIX + dinheiro + cartão). O total na maquininha vai no texto do WhatsApp.'
+        ? 'Clique em uma linha para escolher (débito ou parcelas) — os juros entram só sobre o valor do cartão e o total soma PIX + dinheiro + cartão com juros. O valor a cobrar na maquininha vai no texto do WhatsApp.'
         : 'Clique em uma linha para escolher (débito ou parcelas) — calculado sobre o total do pedido. O total na maquininha vai no texto do WhatsApp.';
     }
     function updateSummaryTotal() {
       if (!totalEl) return;
       const n = payState.parcelas || 0;
-      if (payState.method === 'cartao' && payState.debito) {
+      if (payState.method === 'combinado') {
+        const { pix, din, car, feeC, carComTaxa, somaSemTaxa } = comboSoma();
+        if (somaSemTaxa > 0) {
+          totalEl.textContent = fmtBRL(pix + din + carComTaxa);
+          if (totalNote) totalNote.textContent = payState.debito
+            ? 'combinado — inclui taxa de débito (' + pct(DEBIT_FEE) + ')'
+            : 'combinado — ' + (n || 1) + 'x no cartão, inclui taxa de ' + pct(feeC);
+        } else {
+          totalEl.textContent = fmtBRL(totalBRL);
+          if (totalNote) totalNote.textContent = '';
+        }
+      } else if (payState.method === 'cartao' && payState.debito) {
         const v = totalBRL;
         totalEl.textContent = fmtBRL(v * (1 + DEBIT_FEE));
         if (totalNote) totalNote.textContent = 'débito à vista — inclui taxa de ' + pct(DEBIT_FEE);
@@ -507,27 +518,28 @@ ${itemsHTML}
     }
     function renderSim() {
       updateSummaryTotal();
-      const v = simBaseValue();
+      const { v, other } = simBase();
       if (!simTable) return;
       if (!v || v <= 0) {
-        const msg = payState.method === 'combinado' ? 'Preencha os valores do combinado acima para ver as parcelas.' : 'Digite um valor para simular.';
+        const msg = payState.method === 'combinado' ? 'Informe quanto vai pagar no cartão acima para ver as parcelas.' : 'Digite um valor para simular.';
         simTable.innerHTML = '<div style="grid-column:1/-1;color:var(--text-secondary)">' + msg + '</div>';
         return;
       }
       const optStyle = 'grid-column:1/-1;display:grid;grid-template-columns:.7fr 1.15fr 1.35fr;gap:.2rem .6rem;text-align:left;width:100%;border:none;border-bottom:1px solid var(--border);padding:.22rem 0;cursor:pointer;font:inherit;color:inherit';
       const debSel = !!payState.debito;
-      const totDeb = v * (1 + DEBIT_FEE);
+      const totDeb = other + v * (1 + DEBIT_FEE);
       let rows = '';
       rows += `<button type="button" class="ck-sim-opt${debSel ? ' sel' : ''}" data-deb="1" style="${optStyle};background:${debSel ? 'var(--bg-elevated)' : 'transparent'}"><span>Débito</span><span>à vista</span><span class="tot">${fmtBRL(totDeb)} (${pct(DEBIT_FEE)})</span></button>`;
       for (let n = 1; n <= 21; n++) {
         const fee = CARD_FEE[n] || 0;
-        const tot = v * (1 + fee);
-        const parc = tot / n;
+        const totCard = v * (1 + fee);
+        const tot = other + totCard;
+        const parc = totCard / n;
         const sel = !payState.debito && (payState.parcelas || 1) === n;
         rows += `<button type="button" class="ck-sim-opt${sel ? ' sel' : ''}" data-n="${n}" style="${optStyle};background:${sel ? 'var(--bg-elevated)' : 'transparent'}"><span>${n}x</span><span>${fmtBRL(parc)}</span><span class="tot">${fmtBRL(tot)} (${pct(fee)})</span></button>`;
       }
       const prevScroll = $('#ck-sim-rows')?.scrollTop || 0;
-      simTable.innerHTML = '<div class="ck-sim-head"><span>Parcelas</span><span>Valor da parcela</span><span>Total com taxa</span></div><div class="ck-sim-rows" id="ck-sim-rows">' + rows + '</div>';
+      simTable.innerHTML = '<div class="ck-sim-head"><span>Parcelas</span><span>Valor da parcela</span><span>Total com juros</span></div><div class="ck-sim-rows" id="ck-sim-rows">' + rows + '</div>';
       const rowsEl = $('#ck-sim-rows'); if (rowsEl) rowsEl.scrollTop = prevScroll;
 
       $$('.ck-sim-opt', simTable).forEach(b => b.addEventListener('click', () => {
@@ -623,12 +635,12 @@ ${itemsHTML}
         if (car > 0) {
           if (payState.debito) {
             const totD = car * (1 + DEBIT_FEE);
-            parts.push(fmtBRL(car) + ' no cartão de débito — à vista — na maquininha: ' + fmtBRL(totD) + ' (taxa ' + pct(DEBIT_FEE) + ')');
+            parts.push(fmtBRL(car) + ' no cartão de débito à vista — cobrar na maquininha: ' + fmtBRL(totD) + ' (taxa ' + pct(DEBIT_FEE) + ') para receber ' + fmtBRL(car));
           } else {
             const selN = payState.parcelas || 1;
             const fee = CARD_FEE[selN] || 0;
             const totCar = car * (1 + fee);
-            parts.push(fmtBRL(car) + ' no cartão de crédito (' + selN + 'x de ' + fmtBRL(totCar / selN) + ' — na maquininha: ' + fmtBRL(totCar) + ', taxa ' + pct(fee) + ')');
+            parts.push(fmtBRL(car) + ' no cartão de crédito (' + selN + 'x de ' + fmtBRL(totCar / selN) + ') — cobrar na maquininha: ' + fmtBRL(totCar) + ' (taxa ' + pct(fee) + ') para receber ' + fmtBRL(car));
           }
         }
         payLine = 'Combinado — ' + parts.join(' + ');
@@ -637,7 +649,11 @@ ${itemsHTML}
       const totalNow = cart.reduce((s, it) => s + (BY_HANDLE.get(it.handle)?.pixUSD || 0) * it.qty, 0);
       const totalNowBRL = Number((totalNow * FX).toFixed(2));
       let totalMsg = brl(totalNow);
-      if (payState.method === 'cartao') {
+      if (payState.method === 'combinado') {
+        const [pixC, dinC, carC] = comboValues();
+        const feeT = payState.debito ? DEBIT_FEE : (CARD_FEE[payState.parcelas || 1] || 0);
+        totalMsg = fmtBRL(pixC + dinC + carC * (1 + feeT));
+      } else if (payState.method === 'cartao') {
         const vT = totalNowBRL;
         if (payState.debito) totalMsg = fmtBRL(vT * (1 + DEBIT_FEE));
         else if (payState.parcelas || 0) totalMsg = fmtBRL(vT * (1 + (CARD_FEE[payState.parcelas] || 0)));
