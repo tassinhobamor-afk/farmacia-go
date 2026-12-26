@@ -344,10 +344,11 @@ ${field('ck-phone', 'WhatsApp / Telefone', 'Ex: +55 71 99999-9999', { required: 
 <div class="ck-field"><label for="ck-comb-car">Cartão de crédito (R$)</label><input id="ck-comb-car" class="ck-input" inputmode="decimal" placeholder="0,00"/></div>
 </div>
 <p class="ck-comb-hint" id="ck-comb-hint"></p>
+<p class="ck-comb-card-info" id="ck-comb-card-info"></p>
 </div>
 <div class="ck-sim hidden" id="ck-sim">
 <p class="ck-sim-title">💳 Simulador de cartão de crédito</p>
-<div class="ck-sim-row">
+<div class="ck-sim-row" id="ck-sim-row">
 <input id="ck-sim-val" class="ck-input" inputmode="decimal" aria-label="Valor para simular" value="${totalTxt}"/>
 <button type="button" class="ck-sim-btn" id="ck-sim-reset">Usar total do pedido</button>
 </div>
@@ -404,18 +405,51 @@ ${itemsHTML}
       else if (soma > 0 && falta < -0.009) st = ` Passou ${fmtBRL(-falta)} do total.`;
       else if (soma > 0) st = ' ✓ Soma confere com o total.';
       hint.innerHTML = `OBS: se for pagar de mais de uma forma, preencha quanto em cada uma — a soma precisa bater com o total do pedido (${fmtBRL(totalBRL)}). Ex.: pedido de R$ 900,00 → R$ 300,00 no PIX + R$ 300,00 em dinheiro + R$ 300,00 no cartão.<b>${st}</b>`;
+      const cardInfo = $('#ck-comb-card-info');
+      if (cardInfo) {
+        if (car > 0) {
+          if (payState.debito) {
+            const totD = car * (1 + DEBIT_FEE);
+            cardInfo.textContent = 'Cartão de débito — à vista — na maquininha: ' + fmtBRL(totD) + ' (taxa ' + pct(DEBIT_FEE) + ')';
+          } else {
+            const n = payState.parcelas || 1;
+            const fee = CARD_FEE[n] || 0;
+            const tot = car * (1 + fee);
+            cardInfo.textContent = 'Cartão: ' + n + 'x de ' + fmtBRL(tot / n) + ' — na maquininha: ' + fmtBRL(tot) + ' (taxa ' + pct(fee) + ')';
+          }
+        } else cardInfo.textContent = '';
+      }
     }
     $$('.ck-pay-opt').forEach(btn => btn.addEventListener('click', () => {
       payState.method = btn.dataset.pay || '';
       $$('.ck-pay-opt').forEach(b => b.classList.toggle('is-active', b === btn));
-      $('#ck-comb')?.classList.toggle('hidden', payState.method !== 'combinado');
-      $('#ck-sim')?.classList.toggle('hidden', payState.method !== 'cartao');
-      if (payState.method === 'cartao') { payState.parcelas = payState.parcelas || 1; renderSim(); }
+      const m = payState.method;
+      $('#ck-comb')?.classList.toggle('hidden', m !== 'combinado');
+      const carVal = parseBRLNum($('#ck-comb-car')?.value);
+      const simShow = m === 'cartao' || (m === 'combinado' && carVal > 0);
+      $('#ck-sim')?.classList.toggle('hidden', !simShow);
+      $('#ck-sim-row')?.classList.toggle('hidden', m === 'combinado');
+      setSimObs();
+      if (m === 'cartao') {
+        payState.parcelas = payState.parcelas || 1;
+        if (simVal) simVal.value = totalBRL.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      if (m === 'combinado') syncComboSim();
+      renderSim();
       updateSummaryTotal();
       updateCombHint();
       const err = $('#ck-error'); if (err) err.style.display = 'none';
     }));
-    comboInputs.forEach(id => $('#' + id)?.addEventListener('input', updateCombHint));
+    comboInputs.forEach(id => $('#' + id)?.addEventListener('input', () => {
+      if (id === 'ck-comb-car') {
+        syncComboSim();
+        const carVal = parseBRLNum($('#ck-comb-car')?.value);
+        const simShow = payState.method === 'cartao' || (payState.method === 'combinado' && carVal > 0);
+        $('#ck-sim')?.classList.toggle('hidden', !simShow);
+        renderSim();
+      }
+      updateCombHint();
+    }));
 
     // ---- simulador de cartão ----
     const simVal = $('#ck-sim-val');
@@ -423,6 +457,18 @@ ${itemsHTML}
     const totalEl = $('#ck-total-val');
     const totalNote = $('#ck-total-note');
     const pct = (fee) => (fee * 100).toFixed(2).replace('.', ',') + '%';
+    function syncComboSim() {
+      if (!simVal) return;
+      const cv = parseBRLNum($('#ck-comb-car')?.value);
+      simVal.value = cv > 0 ? cv.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+    }
+    function setSimObs() {
+      const obs = $('#ck-sim-obs');
+      if (!obs) return;
+      obs.textContent = payState.method === 'combinado'
+        ? 'Clique em uma linha para escolher (débito ou parcelas) do valor no cartão — o total na maquininha vai no texto do WhatsApp.'
+        : 'Clique em uma linha para escolher (débito ou parcelas) — o valor a digitar na maquininha vai no texto do WhatsApp. Pode digitar outro valor (parcial) para simular também.';
+    }
     function updateSummaryTotal() {
       if (!totalEl) return;
       const n = payState.parcelas || 0;
@@ -444,7 +490,11 @@ ${itemsHTML}
       updateSummaryTotal();
       const v = parseBRLNum(simVal?.value);
       if (!simTable) return;
-      if (!v || v <= 0) { simTable.innerHTML = '<div style="grid-column:1/-1;color:var(--text-secondary)">Digite um valor para simular.</div>'; return; }
+      if (!v || v <= 0) {
+        const msg = payState.method === 'combinado' ? 'Informe quanto vai pagar no cartão acima para ver as parcelas.' : 'Digite um valor para simular.';
+        simTable.innerHTML = '<div style="grid-column:1/-1;color:var(--text-secondary)">' + msg + '</div>';
+        return;
+      }
       const optStyle = 'grid-column:1/-1;display:grid;grid-template-columns:.7fr 1.15fr 1.35fr;gap:.2rem .6rem;text-align:left;width:100%;border:none;border-bottom:1px solid var(--border);padding:.22rem 0;cursor:pointer;font:inherit;color:inherit';
       const debSel = !!payState.debito;
       const totDeb = v * (1 + DEBIT_FEE);
@@ -462,12 +512,14 @@ ${itemsHTML}
         if (b.dataset.deb) {
           payState.debito = true;
           renderSim();
+          updateCombHint();
           toast('Débito à vista — valor da maquininha vai no WhatsApp');
           return;
         }
         payState.debito = false;
         payState.parcelas = parseInt(b.dataset.n, 10) || 1;
         renderSim();
+        updateCombHint();
         toast('Parcelado em ' + payState.parcelas + 'x — valor da maquininha vai no WhatsApp');
       }));
     }
@@ -544,10 +596,15 @@ ${itemsHTML}
         if (pix > 0) parts.push(fmtBRL(pix) + ' no PIX');
         if (din > 0) parts.push(fmtBRL(din) + ' em dinheiro');
         if (car > 0) {
-          const selN = payState.parcelas || 0;
-          if (payState.debito) parts.push(fmtBRL(car) + ' no cartão de débito (à vista)');
-          else if (selN && selN > 1) { const fee = CARD_FEE[selN] || 0; const totCar = car * (1 + fee); parts.push(fmtBRL(car) + ' no cartão de crédito (' + selN + 'x de ' + fmtBRL(totCar / selN) + ')'); }
-          else parts.push(fmtBRL(car) + ' no cartão de crédito');
+          if (payState.debito) {
+            const totD = car * (1 + DEBIT_FEE);
+            parts.push(fmtBRL(car) + ' no cartão de débito — à vista — na maquininha: ' + fmtBRL(totD) + ' (taxa ' + pct(DEBIT_FEE) + ')');
+          } else {
+            const selN = payState.parcelas || 1;
+            const fee = CARD_FEE[selN] || 0;
+            const totCar = car * (1 + fee);
+            parts.push(fmtBRL(car) + ' no cartão de crédito (' + selN + 'x de ' + fmtBRL(totCar / selN) + ' — na maquininha: ' + fmtBRL(totCar) + ', taxa ' + pct(fee) + ')');
+          }
         }
         payLine = 'Combinado — ' + parts.join(' + ');
       }
