@@ -169,3 +169,10 @@ body{background:var(--bg-primary);color:var(--text-primary);font-family:'Plus Ja
 .ck-combo-warn:empty{display:none}
 .ck-loc-note{font-size:.84rem;color:var(--text-primary);line-height:1.5;margin-top:.75rem;background:var(--bg-elevated);border:1px solid var(--border);border-radius:.75rem;padding:.6rem .7rem}
 .ck-loc-note.ck-loc-note--active{color:#006B3D;font-weight:700;background:#D9F5E8;border:1px solid #9FE3C2}
+
+@media (max-width:520px){
+  .ck-sim-table{grid-template-columns:.56fr 1fr 1.56fr;gap:.2rem .35rem;font-size:.66rem}
+  .ck-sim-table .h{font-size:.58rem}
+  .ck-sim-opt{grid-template-columns:.56fr 1fr 1.56fr!important;gap:.2rem .35rem!important;font-size:.66rem!important}
+}
+#ck-sim{scroll-margin-top:7rem}
