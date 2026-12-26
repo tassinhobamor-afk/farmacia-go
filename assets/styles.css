@@ -205,3 +205,11 @@ body{background:var(--bg-primary);color:var(--text-primary);font-family:'Plus Ja
 /* ---- resumo sticky abaixo do cabecalho ---- */
 @media(min-width:960px){.ck-summary{top:13.5rem}}
 @media(max-width:959px){.ck-summary{position:static}}
+
+/* ---- botao flutuante do carrinho (celular) ---- */
+.cart-fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:none;align-items:center;justify-content:center;width:54px;height:54px;border-radius:50%;border:0;background:var(--text-primary);color:var(--bg-primary);box-shadow:0 8px 22px rgba(0,0,0,.28);cursor:pointer;transition:transform .15s ease, opacity .2s ease}
+.cart-fab.show{display:inline-flex}
+.cart-fab:active{transform:scale(.93)}
+.cart-fab-badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#00B168;color:#1A1608;font-size:11px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--bg-primary);line-height:1}
+.cart-fab-badge.hidden{display:none}
+@media(min-width:768px){.cart-fab,.cart-fab.show{display:none!important}}

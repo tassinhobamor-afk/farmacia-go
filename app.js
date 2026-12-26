@@ -165,6 +165,11 @@
       badge.classList.toggle('hidden', count === 0);
       badge.classList.toggle('flex', count > 0);
     }
+    const badgeFab = $('#cart-count-fab');
+    if (badgeFab) {
+      badgeFab.textContent = count;
+      badgeFab.classList.toggle('hidden', count === 0);
+    }
     const box = $('#cart-items');
     if (!box) return;
     if (!cart.length) {
@@ -202,6 +207,7 @@
     });
   }
   $('#cart-btn')?.addEventListener('click', openCart);
+  $('#cart-fab')?.addEventListener('click', openCart);
   $$('[data-close]').forEach(el => el.addEventListener('click', closeAll));
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(); });
 
@@ -861,6 +867,22 @@ ${itemsHTML}
   }
   updateOpenBadge();
   setInterval(updateOpenBadge, 60000);
+
+  const cartFab = $('#cart-fab');
+  function updateCartFab() {
+    if (!cartFab) return;
+    let show = window.scrollY > 180;
+    if (show) {
+      const send = $('#ck-send');
+      if (send) { const r = send.getBoundingClientRect(); if (r.top < window.innerHeight && r.bottom > 0) show = false; }
+    }
+    cartFab.classList.toggle('show', show);
+  }
+  window.addEventListener('scroll', updateCartFab, { passive: true });
+  document.addEventListener('scroll', updateCartFab, { passive: true });
+  window.addEventListener('resize', updateCartFab);
+  window.addEventListener('hashchange', () => setTimeout(updateCartFab, 80));
+  setTimeout(updateCartFab, 300);
 
   window.addEventListener('hashchange', render);
   window.addEventListener('pageshow', e => { if (e.persisted) render(); });
