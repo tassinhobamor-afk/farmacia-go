@@ -483,7 +483,7 @@ ${itemsHTML}
     function recalcCheckout() {
       total = cart.reduce((s, it) => s + (BY_HANDLE.get(it.handle)?.pixUSD || 0) * it.qty, 0);
       totalBRL = Number((total * FX).toFixed(2));
-      $('.ck-item').forEach(row => {
+      $$('.ck-item').forEach(row => {
         const h = row.dataset.handle;
         const it = cart.find(x => x.handle === h);
         const p = BY_HANDLE.get(h);
