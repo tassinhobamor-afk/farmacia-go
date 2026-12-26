@@ -359,7 +359,8 @@ ${field('ck-phone', 'WhatsApp / Telefone', 'Ex: +55 71 99999-9999', { required: 
 <div class="ck-summary">
 <div class="ck-step"><span class="ck-num">3</span><h2>Resumo do pedido</h2></div>
 ${itemsHTML}
-<div class="ck-total"><span>Total estimado</span><strong>${esc(brl(total))}</strong></div>
+<div class="ck-total"><span>Total</span><strong id="ck-total-val">${esc(brl(total))}</strong></div>
+<p class="ck-total-note" id="ck-total-note"></p>
 <div class="ck-pay-after">${ICON.check}<span>Pagamento somente após a entrega</span></div>
 <div class="ck-actions">
 <button type="button" id="ck-send" class="ck-btn ck-btn-primary">${ICON.phone}<span>Enviar pedido pelo WhatsApp</span></button>
@@ -408,6 +409,7 @@ ${itemsHTML}
       $('#ck-comb')?.classList.toggle('hidden', payState.method !== 'combinado');
       $('#ck-sim')?.classList.toggle('hidden', payState.method !== 'cartao');
       if (payState.method === 'cartao') { payState.parcelas = payState.parcelas || 1; renderSim(); }
+      updateSummaryTotal();
       updateCombHint();
       const err = $('#ck-error'); if (err) err.style.display = 'none';
     }));
@@ -416,7 +418,23 @@ ${itemsHTML}
     // ---- simulador de cartão ----
     const simVal = $('#ck-sim-val');
     const simTable = $('#ck-sim-table');
+    const totalEl = $('#ck-total-val');
+    const totalNote = $('#ck-total-note');
+    function updateSummaryTotal() {
+      if (!totalEl) return;
+      const n = payState.parcelas || 0;
+      if (payState.method === 'cartao' && n) {
+        const v = parseBRLNum(simVal?.value) || totalBRL;
+        const fee = CARD_FEE[n] || 0;
+        totalEl.textContent = fmtBRL(v * (1 + fee));
+        if (totalNote) totalNote.textContent = n + 'x no cartão — inclui taxa de ' + (fee * 100).toFixed(2).replace('.', ',') + '%';
+      } else {
+        totalEl.textContent = fmtBRL(totalBRL);
+        if (totalNote) totalNote.textContent = '';
+      }
+    }
     function renderSim() {
+      updateSummaryTotal();
       const v = parseBRLNum(simVal?.value);
       if (!simTable) return;
       if (!v || v <= 0) { simTable.innerHTML = '<div style="grid-column:1/-1;color:var(--text-secondary)">Digite um valor para simular.</div>'; return; }
@@ -478,6 +496,12 @@ ${itemsHTML}
       }
       err.style.display = 'none';
       const totalNow = cart.reduce((s, it) => s + (BY_HANDLE.get(it.handle)?.pixUSD || 0) * it.qty, 0);
+      const totalNowBRL = Number((totalNow * FX).toFixed(2));
+      let totalMsg = brl(totalNow);
+      if (payState.method === 'cartao' && (payState.parcelas || 0)) {
+        const vT = parseBRLNum(simVal?.value) || totalNowBRL;
+        totalMsg = fmtBRL(vT * (1 + (CARD_FEE[payState.parcelas] || 0)));
+      }
       const lines = [
         'Nome: ' + v['ck-name'],
         'WhatsApp: ' + v['ck-phone'],
@@ -485,7 +509,7 @@ ${itemsHTML}
         '↓↓↓↓↓↓PRODUTOS↓↓↓↓↓↓↓',
         ...cart.map(it => `${it.qty}x ${BY_HANDLE.get(it.handle)?.name || it.handle}`),
         '',
-        'Total estimado: ' + brl(totalNow),
+        'Total: ' + totalMsg,
         '',
         'Forma de pagamento: ' + payLine,
         '',
