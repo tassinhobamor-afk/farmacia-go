@@ -146,9 +146,21 @@
   $('#mobile-cats-btn')?.addEventListener('click', () => {
     $('#mobile-cats-menu')?.classList.toggle('hidden');
   });
-  $$('#mobile-cats-menu a')?.forEach(a => a.addEventListener('click', () => {
-    $('#mobile-cats-menu')?.classList.add('hidden');
-  }));
+  (function buildMobileCatsMenu() {
+    const menu = $('#mobile-cats-menu');
+    const box = menu?.querySelector('.space-y-1');
+    if (!menu || !box) return;
+    const cls = 'block px-3 py-2 rounded-xl text-xs font-semibold text-[var(--text-secondary)] hover:text-[#008F52] hover:bg-[var(--bg-elevated)] flex items-center justify-between gap-2';
+    const cnt = 'text-[10px] font-mono text-[var(--text-muted)]';
+    const cats = [...new Set([...(DATA.categories || []), ...PRODUCTS.flatMap(p => [p.category, ...(p.categories || [])].filter(Boolean))])];
+    const rows = [{ name: 'Todos os produtos', href: '#/produtos', n: PRODUCTS.length }];
+    for (const c of cats) {
+      const n = PRODUCTS.filter(p => (p.category || '').toLowerCase() === c.toLowerCase() || (p.categories || []).some(x => x.toLowerCase() === c.toLowerCase())).length;
+      if (n > 0) rows.push({ name: c, href: '#/produtos?category=' + encodeURIComponent(c), n });
+    }
+    box.innerHTML = rows.map(x => '<a class="' + cls + '" href="' + x.href + '">' + x.name + '<span class="' + cnt + '">' + x.n + '</span></a>').join('');
+    box.querySelectorAll('a').forEach(a => a.addEventListener('click', () => menu.classList.add('hidden')));
+  })();
 
   /* ---------------- Cart (guardado no navegador por 10 minutos; nenhum dado pessoal) ---------------- */
   const CART_KEY = 'fg_cart';
