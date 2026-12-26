@@ -176,3 +176,12 @@ body{background:var(--bg-primary);color:var(--text-primary);font-family:'Plus Ja
   .ck-sim-opt{grid-template-columns:.56fr 1fr 1.56fr!important;gap:.2rem .35rem!important;font-size:.66rem!important}
 }
 #ck-sim{scroll-margin-top:7rem}
+
+.ck-sim-table{display:block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.ck-sim-head{display:grid;grid-template-columns:.7fr 1.15fr 1.35fr;gap:.2rem .6rem;padding:.2rem 0;border-bottom:1px solid var(--border);font-family:inherit;font-weight:800;color:var(--text-muted);font-size:.64rem;text-transform:uppercase;letter-spacing:.05em}
+.ck-sim-rows{max-height:min(46vh,420px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ck-sim-rows .ck-sim-opt:last-child{border-bottom:0}
+@media (max-width:520px){
+  .ck-sim-head{grid-template-columns:.56fr 1fr 1.56fr;gap:.2rem .35rem;font-size:.58rem}
+  .ck-sim-rows{max-height:44vh}
+}

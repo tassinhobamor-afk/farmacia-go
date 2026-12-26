@@ -517,16 +517,19 @@ ${itemsHTML}
       const optStyle = 'grid-column:1/-1;display:grid;grid-template-columns:.7fr 1.15fr 1.35fr;gap:.2rem .6rem;text-align:left;width:100%;border:none;border-bottom:1px solid var(--border);padding:.22rem 0;cursor:pointer;font:inherit;color:inherit';
       const debSel = !!payState.debito;
       const totDeb = v * (1 + DEBIT_FEE);
-      let html = '<div class="h">Parcelas</div><div class="h">Valor da parcela</div><div class="h">Total com taxa</div>';
-      html += `<button type="button" class="ck-sim-opt${debSel ? ' sel' : ''}" data-deb="1" style="${optStyle};background:${debSel ? 'var(--bg-elevated)' : 'transparent'}"><span>Débito</span><span>à vista</span><span class="tot">${fmtBRL(totDeb)} (${pct(DEBIT_FEE)})</span></button>`;
+      let rows = '';
+      rows += `<button type="button" class="ck-sim-opt${debSel ? ' sel' : ''}" data-deb="1" style="${optStyle};background:${debSel ? 'var(--bg-elevated)' : 'transparent'}"><span>Débito</span><span>à vista</span><span class="tot">${fmtBRL(totDeb)} (${pct(DEBIT_FEE)})</span></button>`;
       for (let n = 1; n <= 21; n++) {
         const fee = CARD_FEE[n] || 0;
         const tot = v * (1 + fee);
         const parc = tot / n;
         const sel = !payState.debito && (payState.parcelas || 1) === n;
-        html += `<button type="button" class="ck-sim-opt${sel ? ' sel' : ''}" data-n="${n}" style="${optStyle};background:${sel ? 'var(--bg-elevated)' : 'transparent'}"><span>${n}x</span><span>${fmtBRL(parc)}</span><span class="tot">${fmtBRL(tot)} (${pct(fee)})</span></button>`;
+        rows += `<button type="button" class="ck-sim-opt${sel ? ' sel' : ''}" data-n="${n}" style="${optStyle};background:${sel ? 'var(--bg-elevated)' : 'transparent'}"><span>${n}x</span><span>${fmtBRL(parc)}</span><span class="tot">${fmtBRL(tot)} (${pct(fee)})</span></button>`;
       }
-      simTable.innerHTML = html;
+      const prevScroll = $('#ck-sim-rows')?.scrollTop || 0;
+      simTable.innerHTML = '<div class="ck-sim-head"><span>Parcelas</span><span>Valor da parcela</span><span>Total com taxa</span></div><div class="ck-sim-rows" id="ck-sim-rows">' + rows + '</div>';
+      const rowsEl = $('#ck-sim-rows'); if (rowsEl) rowsEl.scrollTop = prevScroll;
+
       $$('.ck-sim-opt', simTable).forEach(b => b.addEventListener('click', () => {
         if (b.dataset.deb) {
           payState.debito = true;
