@@ -407,15 +407,15 @@ ${itemsHTML}
       hint.innerHTML = `OBS: se for pagar de mais de uma forma, preencha quanto em cada uma — a soma precisa bater com o total do pedido (${fmtBRL(totalBRL)}). Ex.: pedido de R$ 900,00 → R$ 300,00 no PIX + R$ 300,00 em dinheiro + R$ 300,00 no cartão.<b>${st}</b>`;
       const cardInfo = $('#ck-comb-card-info');
       if (cardInfo) {
-        if (car > 0) {
+        if (soma > 0) {
           if (payState.debito) {
-            const totD = car * (1 + DEBIT_FEE);
-            cardInfo.textContent = 'Cartão de débito — à vista — na maquininha: ' + fmtBRL(totD) + ' (taxa ' + pct(DEBIT_FEE) + ')';
+            const totD = soma * (1 + DEBIT_FEE);
+            cardInfo.textContent = 'Combinado (' + fmtBRL(soma) + '): débito à vista — total com taxa: ' + fmtBRL(totD) + ' (' + pct(DEBIT_FEE) + ')';
           } else {
             const n = payState.parcelas || 1;
             const fee = CARD_FEE[n] || 0;
-            const tot = car * (1 + fee);
-            cardInfo.textContent = 'Cartão: ' + n + 'x de ' + fmtBRL(tot / n) + ' — na maquininha: ' + fmtBRL(tot) + ' (taxa ' + pct(fee) + ')';
+            const tot = soma * (1 + fee);
+            cardInfo.textContent = 'Combinado (' + fmtBRL(soma) + '): ' + n + 'x de ' + fmtBRL(tot / n) + ' — total com taxa: ' + fmtBRL(tot) + ' (' + pct(fee) + ')';
           }
         } else cardInfo.textContent = '';
       }
@@ -425,8 +425,8 @@ ${itemsHTML}
       $$('.ck-pay-opt').forEach(b => b.classList.toggle('is-active', b === btn));
       const m = payState.method;
       $('#ck-comb')?.classList.toggle('hidden', m !== 'combinado');
-      const carVal = parseBRLNum($('#ck-comb-car')?.value);
-      const simShow = m === 'cartao' || (m === 'combinado' && carVal > 0);
+      const somaVal = comboValues().reduce((a, b) => a + b, 0);
+      const simShow = m === 'cartao' || (m === 'combinado' && somaVal > 0);
       $('#ck-sim')?.classList.toggle('hidden', !simShow);
       $('#ck-sim-row')?.classList.toggle('hidden', m === 'combinado');
       setSimObs();
@@ -434,18 +434,15 @@ ${itemsHTML}
         payState.parcelas = payState.parcelas || 1;
         if (simVal) simVal.value = totalBRL.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       }
-      if (m === 'combinado') syncComboSim();
       renderSim();
       updateSummaryTotal();
       updateCombHint();
       const err = $('#ck-error'); if (err) err.style.display = 'none';
     }));
     comboInputs.forEach(id => $('#' + id)?.addEventListener('input', () => {
-      if (id === 'ck-comb-car') {
-        syncComboSim();
-        const carVal = parseBRLNum($('#ck-comb-car')?.value);
-        const simShow = payState.method === 'cartao' || (payState.method === 'combinado' && carVal > 0);
-        $('#ck-sim')?.classList.toggle('hidden', !simShow);
+      if (payState.method === 'combinado') {
+        const somaVal = comboValues().reduce((a, b) => a + b, 0);
+        $('#ck-sim')?.classList.toggle('hidden', !(somaVal > 0));
         renderSim();
       }
       updateCombHint();
@@ -457,16 +454,15 @@ ${itemsHTML}
     const totalEl = $('#ck-total-val');
     const totalNote = $('#ck-total-note');
     const pct = (fee) => (fee * 100).toFixed(2).replace('.', ',') + '%';
-    function syncComboSim() {
-      if (!simVal) return;
-      const cv = parseBRLNum($('#ck-comb-car')?.value);
-      simVal.value = cv > 0 ? cv.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+    function simBaseValue() {
+      if (payState.method === 'combinado') return comboValues().reduce((a, b) => a + b, 0);
+      return parseBRLNum(simVal?.value);
     }
     function setSimObs() {
       const obs = $('#ck-sim-obs');
       if (!obs) return;
       obs.textContent = payState.method === 'combinado'
-        ? 'Clique em uma linha para escolher (débito ou parcelas) do valor no cartão — o total na maquininha vai no texto do WhatsApp.'
+        ? 'Clique em uma linha para escolher (débito ou parcelas) — calculado sobre a soma do combinado (PIX + dinheiro + cartão). O total na maquininha vai no texto do WhatsApp.'
         : 'Clique em uma linha para escolher (débito ou parcelas) — o valor a digitar na maquininha vai no texto do WhatsApp. Pode digitar outro valor (parcial) para simular também.';
     }
     function updateSummaryTotal() {
@@ -488,10 +484,10 @@ ${itemsHTML}
     }
     function renderSim() {
       updateSummaryTotal();
-      const v = parseBRLNum(simVal?.value);
+      const v = simBaseValue();
       if (!simTable) return;
       if (!v || v <= 0) {
-        const msg = payState.method === 'combinado' ? 'Informe quanto vai pagar no cartão acima para ver as parcelas.' : 'Digite um valor para simular.';
+        const msg = payState.method === 'combinado' ? 'Preencha os valores do combinado acima para ver as parcelas.' : 'Digite um valor para simular.';
         simTable.innerHTML = '<div style="grid-column:1/-1;color:var(--text-secondary)">' + msg + '</div>';
         return;
       }
