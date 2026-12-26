@@ -495,9 +495,9 @@ ${itemsHTML}
         const { pix, din, car, feeC, carComTaxa, somaSemTaxa } = comboSoma();
         if (somaSemTaxa > 0) {
           totalEl.textContent = fmtBRL(pix + din + carComTaxa);
-          if (totalNote) totalNote.textContent = payState.debito
+          if (totalNote) totalNote.textContent = car <= 0 ? '' : (payState.debito
             ? 'combinado — inclui taxa de débito (' + pct(DEBIT_FEE) + ')'
-            : 'combinado — ' + (n || 1) + 'x no cartão, inclui taxa de ' + pct(feeC);
+            : 'combinado — ' + (n || 1) + 'x no cartão, inclui taxa de ' + pct(feeC));
         } else {
           totalEl.textContent = fmtBRL(totalBRL);
           if (totalNote) totalNote.textContent = '';
