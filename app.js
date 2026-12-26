@@ -487,7 +487,7 @@ ${itemsHTML}
         const h = row.dataset.handle;
         const it = cart.find(x => x.handle === h);
         const p = BY_HANDLE.get(h);
-        if (!it || !p) return;
+        if (!it || !p) { row.remove(); return; }
         const q = row.querySelector('.cart-qty-num'); if (q) q.textContent = it.qty;
         const pr = row.querySelector('.ck-item-price'); if (pr) pr.textContent = brl(p.pixUSD * it.qty);
       });
