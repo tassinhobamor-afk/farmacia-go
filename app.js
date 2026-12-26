@@ -348,7 +348,7 @@ ${field('ck-phone', 'WhatsApp / Telefone', 'Ex: +55 71 99999-9999', { required: 
 </div>
 <div class="ck-sim hidden" id="ck-sim">
 <p class="ck-sim-title">💳 Simulador de cartão de crédito</p>
-<div class="ck-sim-row" id="ck-sim-row">
+<div class="ck-sim-row hidden" id="ck-sim-row">
 <input id="ck-sim-val" class="ck-input" inputmode="decimal" aria-label="Valor para simular" value="${totalTxt}"/>
 <button type="button" class="ck-sim-btn" id="ck-sim-reset">Usar total do pedido</button>
 </div>
@@ -451,7 +451,7 @@ ${itemsHTML}
       const somaVal = comboValues().reduce((a, b) => a + b, 0);
       const simShow = m === 'cartao' || (m === 'combinado' && somaVal > 0);
       $('#ck-sim')?.classList.toggle('hidden', !simShow);
-      $('#ck-sim-row')?.classList.toggle('hidden', m === 'combinado');
+      $('#ck-sim-row')?.classList.add('hidden');
       setSimObs();
       if (m === 'cartao') {
         payState.parcelas = payState.parcelas || 1;
@@ -479,24 +479,24 @@ ${itemsHTML}
     const pct = (fee) => (fee * 100).toFixed(2).replace('.', ',') + '%';
     function simBaseValue() {
       if (payState.method === 'combinado') return comboValues().reduce((a, b) => a + b, 0);
-      return parseBRLNum(simVal?.value);
+      return totalBRL;
     }
     function setSimObs() {
       const obs = $('#ck-sim-obs');
       if (!obs) return;
       obs.textContent = payState.method === 'combinado'
         ? 'Clique em uma linha para escolher (débito ou parcelas) — calculado sobre a soma do combinado (PIX + dinheiro + cartão). O total na maquininha vai no texto do WhatsApp.'
-        : 'Clique em uma linha para escolher (débito ou parcelas) — o valor a digitar na maquininha vai no texto do WhatsApp. Pode digitar outro valor (parcial) para simular também.';
+        : 'Clique em uma linha para escolher (débito ou parcelas) — calculado sobre o total do pedido. O total na maquininha vai no texto do WhatsApp.';
     }
     function updateSummaryTotal() {
       if (!totalEl) return;
       const n = payState.parcelas || 0;
       if (payState.method === 'cartao' && payState.debito) {
-        const v = parseBRLNum(simVal?.value) || totalBRL;
+        const v = totalBRL;
         totalEl.textContent = fmtBRL(v * (1 + DEBIT_FEE));
         if (totalNote) totalNote.textContent = 'débito à vista — inclui taxa de ' + pct(DEBIT_FEE);
       } else if (payState.method === 'cartao' && n) {
-        const v = parseBRLNum(simVal?.value) || totalBRL;
+        const v = totalBRL;
         const fee = CARD_FEE[n] || 0;
         totalEl.textContent = fmtBRL(v * (1 + fee));
         if (totalNote) totalNote.textContent = n + 'x no cartão — inclui taxa de ' + pct(fee);
@@ -596,7 +596,7 @@ ${itemsHTML}
       let payLine = '';
       if (payState.method === 'pix') payLine = 'PIX';
       else if (payState.method === 'cartao') {
-        const vSim = parseBRLNum(simVal?.value) || totalBRL;
+        const vSim = totalBRL;
         if (payState.debito) {
           const totD = vSim * (1 + DEBIT_FEE);
           payLine = 'Cartão de débito — à vista — na maquininha: ' + fmtBRL(totD) + ' (taxa ' + pct(DEBIT_FEE) + ')';
@@ -638,7 +638,7 @@ ${itemsHTML}
       const totalNowBRL = Number((totalNow * FX).toFixed(2));
       let totalMsg = brl(totalNow);
       if (payState.method === 'cartao') {
-        const vT = parseBRLNum(simVal?.value) || totalNowBRL;
+        const vT = totalNowBRL;
         if (payState.debito) totalMsg = fmtBRL(vT * (1 + DEBIT_FEE));
         else if (payState.parcelas || 0) totalMsg = fmtBRL(vT * (1 + (CARD_FEE[payState.parcelas] || 0)));
       }
