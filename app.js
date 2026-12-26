@@ -379,6 +379,7 @@ ${itemsHTML}
     let t = String(s || '').replace(/[^\d.,-]/g, '').trim();
     if (!t) return 0;
     if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
     const n = parseFloat(t);
     return isNaN(n) || n < 0 ? 0 : n;
   };
