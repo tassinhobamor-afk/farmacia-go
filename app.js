@@ -659,17 +659,14 @@ ${itemsHTML}
       const totalNow = cart.reduce((s, it) => s + (BY_HANDLE.get(it.handle)?.pixUSD || 0) * it.qty, 0);
       const totalNowBRL = Number((totalNow * FX).toFixed(2));
       let totalMsg = brl(totalNow);
-      let temJuros = false;
       if (payState.method === 'combinado') {
         const [pixC, dinC, carC] = comboValues();
         const feeT = payState.debito ? DEBIT_FEE : (CARD_FEE[payState.parcelas || 1] || 0);
-        if (carC > 0) { totalMsg = fmtBRL(pixC + dinC + carC * (1 + feeT)); temJuros = true; }
-        else totalMsg = fmtBRL(pixC + dinC);
+        totalMsg = fmtBRL(pixC + dinC + carC * (1 + feeT));
       } else if (payState.method === 'cartao') {
         const vT = totalNowBRL;
-        temJuros = true;
         if (payState.debito) totalMsg = fmtBRL(vT * (1 + DEBIT_FEE));
-        else totalMsg = fmtBRL(vT * (1 + (CARD_FEE[payState.parcelas || 1] || 0)));
+        else if (payState.parcelas || 0) totalMsg = fmtBRL(vT * (1 + (CARD_FEE[payState.parcelas] || 0)));
       }
       const lines = [
         'Nome: ' + v['ck-name'],
@@ -679,7 +676,6 @@ ${itemsHTML}
         ...cart.map(it => `${it.qty}x ${BY_HANDLE.get(it.handle)?.name || it.handle}`),
         '',
         'Total: ' + totalMsg,
-        ...(temJuros ? ['Total sem juros: ' + brl(totalNow)] : []),
         '',
         'Forma de pagamento: ' + payLine,
         '',
