@@ -419,6 +419,7 @@ ${field('ck-phone', 'WhatsApp / Telefone', 'Ex: (71) 99999-9999', { required: tr
 <button type="button" class="ck-pay-opt" data-pay="dinheiro">Dinheiro</button>
 <button type="button" class="ck-pay-opt" data-pay="combinado">Combinar pagamento</button>
 </div>
+<div class="ck-pay-note" role="note">${ICON.check}<div><strong>Pagamento somente no ato da entrega.</strong><span>Após verificar todos os produtos.</span></div></div>
 <div class="ck-comb hidden" id="ck-comb">
 <div class="ck-fields two">
 <div class="ck-field"><label for="ck-comb-pix">PIX (R$)</label><input id="ck-comb-pix" class="ck-input" inputmode="decimal" placeholder="0,00"/></div>

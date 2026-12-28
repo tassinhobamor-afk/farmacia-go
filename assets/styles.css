@@ -109,6 +109,10 @@ body{background:var(--bg-primary);color:var(--text-primary);font-family:'Plus Ja
 .ck-pay-opt{border:1px solid var(--border);background:var(--bg-elevated);border-radius:.9rem;padding:.65rem .5rem;font-size:.8rem;font-weight:700;color:var(--text-primary);cursor:pointer;transition:all .15s;text-align:center}
 .ck-pay-opt:hover{border-color:#00B168}
 .ck-pay-opt.is-active{background:#00B168;border-color:#00B168;color:#1A1608}
+.ck-pay-note{display:flex;align-items:flex-start;gap:.6rem;margin-top:.85rem;padding:.85rem .95rem;border-radius:.9rem;background:#FFF8E6;border:1px solid #F3C96B;color:#4A3200;font-size:.82rem;line-height:1.5;font-weight:600}
+.ck-pay-note svg{flex-shrink:0;color:#A16207;margin-top:.12rem}
+.ck-pay-note strong{display:block;font-size:.88rem;font-weight:900;color:#3F2A00}
+.ck-pay-note span{display:block}
 .ck-comb{margin-top:.9rem;padding:.85rem;border:1px dashed var(--border);border-radius:.9rem}
 .ck-comb-hint{margin-top:.6rem;font-size:.74rem;line-height:1.45;color:var(--text-secondary)}
 .ck-comb-hint b{color:#006B3D}
